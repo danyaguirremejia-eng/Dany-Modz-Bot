@@ -1,7 +1,7 @@
 import fs from 'fs'
 import { findMedia } from '../lib/message.js'
 import { run, tmpFile, rm, getJson, getBuffer, num } from '../lib/utils.js'
-import { toWebp } from '../lib/media.js'
+import { toWebp, emojiSticker } from '../lib/media.js'
 
 const enc=s=>encodeURIComponent(String(s||'').trim())
 const validUrl=s=>{try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)&&!['localhost','127.0.0.1','::1'].includes(u.hostname)}catch{return false}}
@@ -16,6 +16,12 @@ export default [
    if(u.afk&&!c.text){delete u.afk;(await import('../lib/db.js')).save();return c.reply('🌤️ Ya no estás en modo AFK.')}
    u.afk={reason:(c.text||'Sin motivo').slice(0,120),at:Date.now()};(await import('../lib/db.js')).save()
    return c.reply('🌙 Modo AFK activado: '+u.afk.reason)
+ }),
+ U('emojisticker',['emojianimado','emojianim'],'<emoji>','Convierte un emoji en sticker animado.',async c=>{
+   const emoji=c.args[0]
+   if(!emoji)return c.reply('Envía un emoji. Ej: '+c.prefix+'emojisticker 😂')
+   const sticker=await emojiSticker(emoji)
+   return c.send({sticker})
  }),
  U('country',['pais','paisinfo'],'<país>','Muestra información de un país.',async c=>{
    if(!c.text)return c.reply('Escribe el nombre de un país.')
