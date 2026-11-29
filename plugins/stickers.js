@@ -55,17 +55,6 @@ export default [
     }
   },
   {
-    name: 'bratvoz', category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat con voz masculina grave y efecto cómico.',
-    async run(c) {
-      const text = c.text || quotedText(c.p)
-      if (!text) return c.reply(`Escribe un texto. Ej: *${c.prefix}bratvoz hola mundo*`)
-      const webp = await toWebp(await brat(text))
-      const audio = await bratVoice(text).catch(error => { console.error('[bratvoz-voice]', error); return null })
-      await sendStickerWithAudio(c, webp, audio)
-      if (!audio) await c.reply('⚠️ No pude generar la voz masculina esta vez; te envié el sticker sin audio.')
-    }
-  },
-  {
     name: 'brat', aliases: ['bratv'], category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat (sin voz).',
     async run(c) {
       const text = c.text || quotedText(c.p)
