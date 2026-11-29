@@ -116,7 +116,7 @@ export default [
     return c.reply(`🔄 ${tag(o)}, ${tag(c.sender)} te ofrece *${mine.name}* por *${theirs.name}*.\nResponde con *${c.prefix}accepttrade* (60 s).`, [o, c.sender])
   }),
 
-  G('accepttrade', ['aceptarintercambio'], 'Acepta un intercambio pendiente.', null, async c => {
+  G('accepttrade', [], 'Acepta un intercambio pendiente.', null, async c => {
     const t = trades.get(c.sender)
     if (!t || Date.now() - t.at > 60000) return c.reply('No tienes intercambios pendientes.')
     if (c.g.owners[t.mine] !== t.from || c.g.owners[t.theirs] !== c.sender) return c.reply('El intercambio ya no es válido.')
