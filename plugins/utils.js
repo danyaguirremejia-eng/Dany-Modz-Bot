@@ -1,7 +1,8 @@
 import fs from 'fs'
 import { findMedia } from '../lib/message.js'
 import { run, tmpFile, rm, getJson, num } from '../lib/utils.js'
-import { toWebp, emojiSticker, extractAudio } from '../lib/media.js'\nimport config from '../config.js'
+import { toWebp, emojiSticker, extractAudio } from '../lib/media.js'
+import config from '../config.js'
 
 const enc=s=>encodeURIComponent(String(s||'').trim())
 const validUrl=s=>{try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)&&!['localhost','127.0.0.1','::1'].includes(u.hostname)}catch{return false}}
