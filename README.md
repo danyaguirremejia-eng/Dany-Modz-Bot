@@ -139,3 +139,15 @@ No publiques `sessions/`, `data/db.json`, `.env`, contraseñas, tokens ni códig
 
 La portada pública presenta Dany Modz Bot, sus módulos y el flujo de puesta en marcha. El acceso administrativo está separado en una vista de inicio de sesión y el panel privado; la portada no expone acciones de administración ni credenciales. La misma interfaz se sirve desde `index.html` para Vercel y desde `web/public/` para el servidor local.
 
+
+
+### Stickers con sonido (`.s2`)
+
+En Termux, después de instalar dependencias (`npm ci`), aplica el parche protobuf compatible con Baileys 7.0.0-rc14:
+
+```bash
+npm run patch:baileys
+npm run check
+```
+
+El comando `.s2` convierte un video respondido en un sticker animado con audio nativo de WhatsApp. Si el video no contiene audio, envía un sticker normal. El parche modifica `node_modules/@whiskeysockets/baileys/WAProto/index.js`; se debe volver a ejecutar después de reinstalar dependencias.
