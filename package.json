@@ -5,7 +5,8 @@
   "main": "index.js",
   "scripts": {
     "start": "node index.js",
-    "check": "node --check config.js && node --check index.js && find lib plugins -name \"*.js\" -print0 | xargs -0 -n1 node --check && node -e \"JSON.parse(require('fs').readFileSync('data/characters.json', 'utf8'))\" && node --check web/server.js && node --check web/public/app.js && node --check 'api/[...path].js'"
+    "check": "node --check config.js && node --check index.js && find lib plugins -name \"*.js\" -print0 | xargs -0 -n1 node --check && node -e \"JSON.parse(require('fs').readFileSync('data/characters.json', 'utf8'))\" && node --check web/server.js && node --check web/public/app.js && node --check 'api/[...path].js' && node --check scripts/patch-baileys.cjs",
+    "patch:baileys": "node scripts/patch-baileys.cjs"
   },
   "engines": {
     "node": ">=18"
