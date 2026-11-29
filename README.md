@@ -8,11 +8,11 @@ Bot de WhatsApp independiente basado en Node.js y Baileys. El proceso de WhatsAp
 - 227 comandos registrados y 182 aliases (409 nombres invocables); el conteo se valida cargando todos los plugins en CI.
 - Categorías: anime, descargas, gacha, grupos, información, perfil, búsqueda, Pokémon, sockets, stickers y utilidades.
 - En SOCKETS se conserva únicamente `code` para vincular subbots; no se registran `serbot`, `subbot` ni `qr`.
-- El bot principal puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`); la selección se guarda en `data/db.json`.
+- El bot principal puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`); la selección se guarda en el almacén privado de cada cuenta.
 - `kickavisos` informa honestamente que no puede enumerar todos los miembros de una comunidad con la API disponible.
 - `kickc` usa `communityParticipantsUpdate(..., 'remove')`; Baileys 7.0.0-rc14 envía `linked_groups: true` para retirar al participante de los grupos vinculados y devuelve resultados individuales.
 - Gacha usa únicamente los personajes incluidos en `data/characters.json`.
-- `bratvoz` crea el sticker brat y envía aparte una nota de voz con procesamiento local de tono grave/cómico; `.s2` conserva su flujo original.
+- `.bratvoz` fue retirado; `.brat` y `.s2` se conservan.
 - `removebg` y `whatmusic` requieren `REMOVE_BG_API_KEY` y `AUDD_API_TOKEN`, respectivamente. `tourl` sube el archivo a un alojamiento público; úsalo solo con contenido que quieras compartir.
 - Pokémon y paquetes de stickers guardan su estado localmente en `data/`.
 - CI ejecuta `npm ci`, valida la sintaxis y carga todos los plugins para detectar colisiones de comandos y aliases; la instalación auditada terminó con 0 vulnerabilidades.
@@ -76,23 +76,23 @@ npm run check
 
 - `/s2` (o `.s2`) procesa el medio citado, recorta el video a un máximo de 10 segundos y extrae su audio.
 - Los WebP animados se comprimen para no superar 500 KB; los stickers estáticos, 100 KB. Si el video es muy detallado, el codificador reduce los FPS antes de fallar.
-- `/bratvoz texto` genera el sticker brat y trata de generar voz con Google Translate TTS (servicio no oficial, puede dejar de funcionar).
+- `.brat` genera stickers brat. `.bratvoz` no está disponible.
 - Baileys no ofrece aquí un método estable/documentado para enviar el sticker y su audio como un único elemento nativo. El fallback actual envía el sticker y luego una nota de voz OGG/Opus.
 - FFmpeg se utiliza para generar WebP, extraer audio y convertir medios.
 
 ## Seguridad y respaldos
 
-- No publiques `sessions/`, `data/db.json`, números privados ni credenciales.
+- No publiques `sessions/`, `data/tenants/`, `data/db.json`, números privados ni credenciales.
 - La carpeta `sessions/` contiene credenciales de WhatsApp. Trátala como una contraseña.
-- Haz una copia privada de `data/db.json` si quieres conservar datos del bot.
+- Haz una copia privada de `data/tenants/` y `data/db.json` para conservar los datos de cada cuenta y la instalación heredada.
 - No subas sesiones al repositorio.
 
 
 ## Arquitectura web: Vercel + Termux
 
-El motor de WhatsApp (Baileys), las credenciales de sesión y `data/db.json` permanecen en Termux. Vercel aloja únicamente el frontend y una función API que reenvía un conjunto cerrado de rutas al servidor local mediante un túnel HTTPS. Vercel no mantiene conexiones persistentes de WhatsApp.
+El motor de WhatsApp (Baileys), las credenciales y las bases de datos separadas por usuario permanecen en Termux. Vercel aloja únicamente el frontend y una función API que reenvía un conjunto cerrado de rutas al servidor local mediante un túnel HTTPS. Vercel no mantiene conexiones persistentes de WhatsApp.
 
-La función `api/[...path].js` solo permite `login`, `logout`, `status`, `prefix` y `pair`, con métodos HTTP explícitos. No acepta destinos enviados por el navegador, no expone el token de relay al frontend y devuelve `503` hasta que el puente se configure. El servidor de Termux exige un token compartido de al menos 32 caracteres para las solicitudes remotas; el acceso local directo continúa disponible en `127.0.0.1`.
+La función `api/[...path].js` valida Firebase ID tokens y solo permite rutas explícitas de perfil, estado, prefijos, vinculación y administración Owner. No acepta destinos enviados por el navegador, no expone el token de relay al frontend y devuelve `503` hasta que el puente se configure. El servidor de Termux exige un token compartido de al menos 32 caracteres para las solicitudes remotas; el acceso local directo continúa disponible en `127.0.0.1`.
 
 ### Variables en Termux
 
