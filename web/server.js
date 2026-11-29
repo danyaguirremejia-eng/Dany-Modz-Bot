@@ -23,7 +23,7 @@ function isLocalBrowser(req) {
 function trustedRequest(req) {
   if(isLocalBrowser(req)) return true
   const expected=config.webRelayToken
-  const authorization=String(req.headers.authorization||'')
+  const authorization=String(req.headers['x-dany-relay-token']||'')
   if(!expected || expected.length<32 || !safeEqual(authorization,`Bearer ${expected}`)) return false
   const origin=req.headers.origin || req.headers['x-dany-public-origin'] || ''
   return !!config.webPublicOrigin && origin===config.webPublicOrigin
