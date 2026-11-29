@@ -1,6 +1,7 @@
+import { authenticateRequest } from '../lib/firebase-auth.js'
+
 const ALLOWED = new Map([
-  ['login', new Set(['POST'])],
-  ['logout', new Set(['POST'])],
+  ['me', new Set(['GET'])],
   ['status', new Set(['GET'])],
   ['prefix', new Set(['POST'])],
   ['pair', new Set(['POST'])],
@@ -36,10 +37,19 @@ export default async function handler(req, res) {
   const methods = ALLOWED.get(endpoint)
   if (!methods || !methods.has(req.method || '')) return send(res, 404, { error: 'Ruta API no encontrada' })
 
+  const publicOrigin = process.env.WEB_PUBLIC_ORIGIN
+  const origin = req.headers.origin
+  if (!publicOrigin || (origin && origin !== publicOrigin) || (req.method !== 'GET' && origin !== publicOrigin)) {
+    return send(res, 403, { error: 'Origen no permitido' })
+  }
+
+  let user
+  try { user = await authenticateRequest(req) }
+  catch (error) { return send(res, 401, { error: error.message || 'Inicia sesión con Firebase' }) }
+
   const relayUrl = process.env.BOT_RELAY_URL
   const relayToken = process.env.BOT_RELAY_TOKEN
-  const publicOrigin = process.env.WEB_PUBLIC_ORIGIN
-  if (!relayUrl || !relayToken || relayToken.length < 32 || !publicOrigin) {
+  if (!relayUrl || !relayToken || relayToken.length < 32) {
     return send(res, 503, { error: 'El puente seguro con Termux aún no está configurado.' })
   }
 
@@ -49,13 +59,6 @@ export default async function handler(req, res) {
     if (target.protocol !== 'https:' || target.username || target.password || target.search || target.hash) throw new Error('URL no segura')
   } catch {
     return send(res, 503, { error: 'La dirección HTTPS del puente no es válida.' })
-  }
-
-  const origin = req.headers.origin
-  if (req.method !== 'GET') {
-    if (!origin || origin !== publicOrigin) return send(res, 403, { error: 'Origen no permitido' })
-  } else if (origin && origin !== publicOrigin) {
-    return send(res, 403, { error: 'Origen no permitido' })
   }
 
   let body = undefined
@@ -69,13 +72,13 @@ export default async function handler(req, res) {
   }
 
   const headers = {
-    authorization: `Bearer ${relayToken}`,
-    accept: 'application/json',
+    'x-dany-relay-token': relayToken,
     'x-dany-public-origin': publicOrigin,
     'x-dany-client-ip': String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',').pop().trim().slice(0, 64),
+    authorization: req.headers.authorization,
+    accept: 'application/json',
   }
   if (origin) headers.origin = origin
-  if (req.headers.cookie) headers.cookie = req.headers.cookie
   if (body !== undefined) headers['content-type'] = 'application/json'
 
   try {
@@ -88,13 +91,10 @@ export default async function handler(req, res) {
       signal: AbortSignal.timeout(20000),
     })
     const contentType = upstream.headers.get('content-type')
-    const cacheControl = upstream.headers.get('cache-control') || 'no-store'
-    const setCookie = upstream.headers.getSetCookie?.() || (upstream.headers.get('set-cookie') ? [upstream.headers.get('set-cookie')] : [])
     res.statusCode = upstream.status
-    res.setHeader('cache-control', cacheControl)
+    res.setHeader('cache-control', upstream.headers.get('cache-control') || 'no-store')
     res.setHeader('x-content-type-options', 'nosniff')
     if (contentType) res.setHeader('content-type', contentType)
-    if (setCookie.length) res.setHeader('set-cookie', setCookie)
     res.end(await upstream.text())
   } catch (error) {
     console.error('[dany-relay]', error?.name || 'RelayError')
