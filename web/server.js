@@ -59,6 +59,9 @@ export function startWebServer() {
       catch(e) { return json(res,401,{error:e.message||'Autenticación requerida'}) }
       const uid=user.uid
       if(!/^[A-Za-z0-9_-]{1,128}$/.test(uid)) return json(res,401,{error:'Identidad de Firebase no válida'})
+      const account=runWithTenant(uid,()=>db.account||null)
+      if(account?.disabled) return json(res,403,{error:'Esta cuenta está deshabilitada. Contacta al Owner.'})
+      runWithTenant(uid,()=>{ db.account={...(db.account||{}),uid,email:user.email,name:user.name,role:user.role,disabled:false,lastSeenAt:Date.now()}; save() })
       if(req.method==='GET' && url.pathname==='/api/me') return json(res,200,{uid:user.uid,email:user.email,name:user.name,role:user.role})
       if(req.method==='GET' && url.pathname==='/api/status') return json(res,200,status(uid))
       if(req.method==='POST' && url.pathname==='/api/logout') return json(res,200,{ok:true})
