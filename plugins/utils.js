@@ -1,4 +1,4 @@
-import fs from 'fs'
+import fs from 'fs'\nimport { lookup } from 'node:dns/promises'\nimport { isIP } from 'node:net'
 import { findMedia } from '../lib/message.js'
 import { run, tmpFile, rm, getJson, num } from '../lib/utils.js'
 import { toWebp, emojiSticker, extractAudio } from '../lib/media.js'
@@ -9,9 +9,31 @@ const validUrl=s=>{try{const u=new URL(s);return ['http:','https:'].includes(u.p
 const U=(name,aliases,usage,desc,run)=>({name,aliases,category:'utils',usage,desc,run})
 const mediaReply=c=>findMedia(c.p,['imageMessage','videoMessage','audioMessage','stickerMessage'])
 const urlOf=async c=>{const m=mediaReply(c);if(!m)return null;return m}
+
+const privateIp = ip => {
+  if (isIP(ip) === 4) {
+    const a=ip.split('.').map(Number)
+    return a[0]===0||a[0]===10||a[0]===127||a[0]===169&&a[1]===254||a[0]===172&&a[1]>=16&&a[1]<=31||a[0]===192&&a[1]===168||a[0]===100&&a[1]>=64&&a[1]<=127||a[0]>=224
+  }
+  const x=ip.toLowerCase()
+  return x==='::'||x==='::1'||x.startsWith('fc')||x.startsWith('fd')||x.startsWith('fe80:')||x.startsWith('::ffff:127.')||x.startsWith('::ffff:10.')||x.startsWith('::ffff:192.168.')
+}
 const safeHost=s=>{const u=new URL(s);return !['localhost','127.0.0.1','0.0.0.0','::1'].includes(u.hostname)&&!/^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(u.hostname)}
 
-export default [\n U('tourl',[],'(responde a un archivo)','Sube un archivo a un servicio público y devuelve su enlace.',async c=>{
+export default [\n U('get',[],'<url pública>','Realiza una solicitud GET segura a una página pública.',async c=>{
+   const raw=c.args[0];if(!validUrl(raw))return c.reply('Envía una URL HTTP/HTTPS pública válida.')
+   const url=new URL(raw);const host=url.hostname.replace(/^\[|\]$/g,'')
+   if(url.username||url.password)return c.reply('No se permiten credenciales dentro de la URL.')
+   const addresses=isIP(host)?[{address:host}]:await lookup(host,{all:true}).catch(()=>[])
+   if(!addresses.length||addresses.some(x=>privateIp(x.address)))return c.reply('La dirección no es pública o no se pudo validar.')
+   const res=await fetch(url,{method:'GET',redirect:'manual',signal:AbortSignal.timeout(8000),headers:{'user-agent':'DanyModzBot/1.0'}})
+   const type=res.headers.get('content-type')||''
+   if(res.status>=300&&res.status<400)return c.reply('La página redirige a otra dirección; por seguridad no sigo redirecciones.')
+   const body=(await res.text()).slice(0,5000)
+   const title=body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g,' ').trim()
+   return c.reply('🌐 *GET '+res.status+'*\nURL: '+url.href+'\nTipo: '+type+'\n'+(title?'Título: '+title+'\n':'')+'\nRespuesta (máx. 5 KB):\n'+body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,1800))
+ }),
+\n U('tourl',[],'(responde a un archivo)','Sube un archivo a un servicio público y devuelve su enlace.',async c=>{
    const m=mediaReply(c);if(!m)return c.reply('Responde a una imagen, sticker, video o audio con '+c.prefix+'tourl.')
    const buf=await m.buffer();if(buf.length>10*1024*1024)return c.reply('El archivo supera el límite de 10 MB.')
    const ext=m.type==='imageMessage'?'jpg':m.type==='videoMessage'?'mp4':m.type==='audioMessage'?'ogg':'webp'
