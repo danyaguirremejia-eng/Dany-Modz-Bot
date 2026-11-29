@@ -106,7 +106,7 @@ export default [
     return c.reply(`🎁 Regalaste ${list.length} personajes a ${tag(c.target)}.`, [c.target])
   }),
 
-  G('trade', ['cambiar'], 'Propón un intercambio.', 'tu personaje / personaje 2', async c => {
+  G('trade', [], 'Propón un intercambio.', 'tu personaje / personaje 2', async c => {
     const [a, b] = c.text.split('/').map(s => s.trim())
     const mine = find(a), theirs = find(b)
     if (!mine || !theirs || c.g.owners[mine.id] !== c.sender) return c.reply(`Uso: ${c.prefix}trade tu personaje / personaje del otro`)
