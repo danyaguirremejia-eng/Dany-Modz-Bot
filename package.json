@@ -1,0 +1,17 @@
+{
+  "name": "dany-modz-bot",
+  "version": "1.0.0",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "start": "node index.js",
+    "check": "node --check config.js && node --check index.js && find lib plugins -name \"*.js\" -print0 | xargs -0 -n1 node --check && node -e \"JSON.parse(require('fs').readFileSync('data/characters.json', 'utf8'))\" && node --check web/server.js && node --check web/public/app.js && node --check 'api/[...path].js'"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "@whiskeysockets/baileys": "7.0.0-rc14",
+    "pino": "^9.0.0"
+  }
+}
