@@ -12,4 +12,5 @@ api('/api/status').then(showDashboard).catch(()=>{});setInterval(()=>{if(!$('das
 document.querySelectorAll('input[name="prefix"]').forEach(el=>el.addEventListener('change',()=>{const chosen=[...document.querySelectorAll('input[name="prefix"]:checked')];if(chosen.length>2){el.checked=false;$('prefixResult').textContent='Puedes seleccionar como máximo dos prefijos.'}else $('prefixResult').textContent=''}));
 $('prefixForm').addEventListener('submit',async e=>{e.preventDefault();const prefixes=[...document.querySelectorAll('input[name="prefix"]:checked')].map(el=>el.value);$('prefixButton').disabled=true;$('prefixResult').textContent='Guardando…';try{const d=await api('/api/prefix',{method:'POST',body:JSON.stringify({prefixes})});$('prefixResult').textContent='Prefijos guardados: '+d.prefixes.join(' y ')}catch(err){$('prefixResult').textContent=err.message}finally{$('prefixButton').disabled=false}});
 $('phone').addEventListener('input',e=>{e.target.setCustomValidity('');if(e.target.value&&!/^\+[1-9]\d{0,14}$/.test(e.target.value))e.target.setCustomValidity('Usa + y solo números, sin espacios ni signos adicionales.')});
-\nif($('refreshStatus'))$('refreshStatus').addEventListener('click',()=>refresh());\n
+
+if($('refreshStatus'))$('refreshStatus').addEventListener('click',()=>refresh());
