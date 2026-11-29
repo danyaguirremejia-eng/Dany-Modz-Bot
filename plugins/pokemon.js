@@ -207,12 +207,6 @@ export default [
    const g=state(c.g);g.trades[c.target]={from:c.sender,a:a.uid,b:b.uid,at:Date.now()}
    return c.reply('🔄 '+tag(c.target)+', '+tag(c.sender)+' propone intercambiar '+a.name+' por '+b.name+'. Usa '+c.prefix+'aceptarintercambio o '+c.prefix+'rechazar.',[c.sender,c.target])
  }),
- mk('aceptarintercambio',['accepttrade'],'','Acepta un intercambio pendiente.',async c=>{
-   const g=state(c.g),t=g.trades[c.sender];if(!t||Date.now()-t.at>120000)return c.reply('No tienes intercambios pendientes.')
-   const a=find(user(t.from),t.a),b=find(user(c.sender),t.b);if(!a||!b)return c.reply('El intercambio ya no es válido.')
-   const ua=user(t.from),ub=user(c.sender);ua.pokemon=team(ua).filter(x=>x.uid!==a.uid);ub.pokemon=team(ub).filter(x=>x.uid!==b.uid);ua.pokemon.push(b);ub.pokemon.push(a);delete g.trades[c.sender]
-   return saveReply(c,'🤝 ¡Intercambio completado!')
- }),
  mk('ptop',['toppk'],'[global]','Clasifica entrenadores del grupo por Pokémon.',async c=>{
    const {db}=await import('../lib/db.js');const rows=Object.entries(db.users).map(([jid,u])=>[jid,(u.pokemon||[]).length]).sort((a,b)=>b[1]-a[1]).slice(0,10)
    return c.reply('🏆 *TOP ENTRENADORES*\n'+rows.map((x,i)=>(i+1)+'. '+tag(x[0])+' — '+x[1]+' Pokémon').join('\n'),rows.map(x=>x[0]))
