@@ -30,7 +30,7 @@ const packKey = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g
 const splitPipe = s => String(s || '').split('|').map(x => x.trim())
 \nexport default [
   {
-    name: 's2', aliases: ['sticker2'], category: 'sticker', desc: `Responde a un video: lo convierte en sticker (máx. ${config.maxSeconds} s) y conserva su audio.`,
+    name: 's2', aliases: ['sticker2', 'sa'], category: 'sticker', desc: `Responde a un video: lo convierte en sticker (máx. ${config.maxSeconds} s) y conserva su audio.`,
     async run(c) {
       const m = findMedia(c.p, ['videoMessage', 'imageMessage'])
       if (!m) return c.reply(`Responde a un video con *${c.prefix}s2*.`)
@@ -63,7 +63,7 @@ const splitPipe = s => String(s || '').split('|').map(x => x.trim())
     }
   },
   {
-    name: 'brat', category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat (sin voz).',
+    name: 'brat', aliases: ['bratv'], category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat (sin voz).',
     async run(c) {
       const text = c.text || quotedText(c.p)
       if (!text) return c.reply(`Escribe un texto. Ej: *${c.prefix}brat hola*`)
