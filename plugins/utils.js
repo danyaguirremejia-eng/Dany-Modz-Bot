@@ -12,8 +12,10 @@ const safeHost=s=>{const u=new URL(s);return !['localhost','127.0.0.1','0.0.0.0'
 
 export default [
  U('afk',[],'[motivo]','Activa o desactiva tu aviso de ausencia.',async c=>{
-   const u=(await import('../lib/db.js')).user(c.sender);u.afk=c.text?{reason:c.text.slice(0,120),at:Date.now()}:null;(await import('../lib/db.js')).save()
-   return c.reply(u.afk?'🌙 Modo AFK activado: '+u.afk.reason:'🌤️ Ya no estás en modo AFK.')
+   const u=(await import('../lib/db.js')).user(c.sender)
+   if(u.afk&&!c.text){delete u.afk;(await import('../lib/db.js')).save();return c.reply('🌤️ Ya no estás en modo AFK.')}
+   u.afk={reason:(c.text||'Sin motivo').slice(0,120),at:Date.now()};(await import('../lib/db.js')).save()
+   return c.reply('🌙 Modo AFK activado: '+u.afk.reason)
  }),
  U('country',['pais','paisinfo'],'<país>','Muestra información de un país.',async c=>{
    if(!c.text)return c.reply('Escribe el nombre de un país.')
