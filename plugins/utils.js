@@ -1,4 +1,6 @@
-import fs from 'fs'\nimport { lookup } from 'node:dns/promises'\nimport { isIP } from 'node:net'
+import fs from 'fs'
+import { lookup } from 'node:dns/promises'
+import { isIP } from 'node:net'
 import { findMedia } from '../lib/message.js'
 import { run, tmpFile, rm, getJson, num } from '../lib/utils.js'
 import { toWebp, emojiSticker, extractAudio } from '../lib/media.js'
