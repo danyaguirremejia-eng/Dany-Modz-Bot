@@ -30,7 +30,40 @@ function showDashboard() {
     $('userName').textContent = currentProfile.name || currentProfile.email || 'usuario'
     $('userRole').textContent = currentProfile.role === 'owner' ? 'OWNER' : 'USUARIO'
   }
-  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
+  $('ownerAdmin').hidden = currentProfile?.role !== 'owner';\n  if (currentProfile?.role === 'owner') loadOwnerUsers();\n  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
+}
+async function loadOwnerUsers() {
+  const host = $('ownerUsers')
+  if (!host || currentProfile?.role !== 'owner') return
+  host.textContent = 'Cargando cuentas…'
+  try {
+    const { users } = await api('/api/admin/users')
+    host.replaceChildren()
+    if (!users.length) { host.textContent = 'Aún no hay otras cuentas registradas.'; return }
+    for (const account of users) {
+      const row = document.createElement('div')
+      row.className = 'owner-user'
+      const details = document.createElement('div')
+      const name = document.createElement('b')
+      name.textContent = account.name || account.email || account.uid
+      const meta = document.createElement('small')
+      meta.textContent = (account.email || account.uid) + ' · Bot: ' + account.bot + ' · ' + (account.disabled ? 'Suspendida' : 'Activa')
+      details.append(name, meta)
+      const button = document.createElement('button')
+      button.className = 'ghost'
+      button.type = 'button'
+      button.textContent = account.disabled ? 'Reactivar' : 'Suspender'
+      button.addEventListener('click', async () => {
+        button.disabled = true
+        try {
+          await api('/api/admin/users/' + encodeURIComponent(account.uid) + '/' + (account.disabled ? 'enable' : 'disable'), { method: 'POST', body: '{}' })
+          await loadOwnerUsers()
+        } catch (error) { meta.textContent = error.message; button.disabled = false }
+      })
+      row.append(details, button)
+      host.append(row)
+    }
+  } catch (error) { host.textContent = error.message }
 }
 async function refresh() {
   try {
