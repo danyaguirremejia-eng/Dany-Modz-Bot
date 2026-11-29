@@ -18,8 +18,10 @@ for (const d of fs.readdirSync('./sessions').filter(d => d.startsWith('sub-'))) 
 }
 for (const tenantId of fs.readdirSync('./sessions').filter(d => /^[A-Za-z0-9_-]{1,128}$/.test(d) && d !== 'main' && !d.startsWith('sub-'))) {
   const dir = `./sessions/${tenantId}`
-  const isPlatformOwner = runWithTenant(tenantId, () => db.account?.role === 'owner')
-  if (fs.existsSync(`${dir}/creds.json`)) startBot({ id: tenantId, tenantId, dir, isPlatformOwner }).catch(console.error)
+  const account = runWithTenant(tenantId, () => db.account || null)
+  const isPlatformOwner = account?.role === 'owner'
+  if (!account?.disabled && fs.existsSync(`${dir}/creds.json`)) startBot({ id: tenantId, tenantId, dir, isPlatformOwner }).catch(console.error)
+  if (account?.disabled) continue
   for (const sub of fs.readdirSync(dir).filter(d => d.startsWith(`sub-${tenantId}-`))) {
     const subDir = `${dir}/${sub}`
     if (fs.existsSync(`${subDir}/creds.json`)) startBot({ id: sub, tenantId, dir: subDir, isPlatformOwner }).catch(console.error)
