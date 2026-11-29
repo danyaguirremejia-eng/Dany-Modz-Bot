@@ -1,0 +1,93 @@
+import fs from 'fs'
+import { findMedia } from '../lib/message.js'
+import { run, tmpFile, rm, getJson, getBuffer, num } from '../lib/utils.js'
+import { toWebp } from '../lib/media.js'
+
+const enc=s=>encodeURIComponent(String(s||'').trim())
+const validUrl=s=>{try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)&&!['localhost','127.0.0.1','::1'].includes(u.hostname)}catch{return false}}
+const U=(name,aliases,usage,desc,run)=>({name,aliases,category:'utils',usage,desc,run})
+const mediaReply=c=>findMedia(c.p,['imageMessage','videoMessage','audioMessage','stickerMessage'])
+const urlOf=async c=>{const m=mediaReply(c);if(!m)return null;return m}
+const safeHost=s=>{const u=new URL(s);return !['localhost','127.0.0.1','0.0.0.0','::1'].includes(u.hostname)&&!/^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(u.hostname)}
+
+export default [
+ U('afk',[],'[motivo]','Activa o desactiva tu aviso de ausencia.',async c=>{
+   const u=(await import('../lib/db.js')).user(c.sender);u.afk=c.text?{reason:c.text.slice(0,120),at:Date.now()}:null;(await import('../lib/db.js')).save()
+   return c.reply(u.afk?'🌙 Modo AFK activado: '+u.afk.reason:'🌤️ Ya no estás en modo AFK.')
+ }),
+ U('country',['pais','paisinfo'],'<país>','Muestra información de un país.',async c=>{
+   if(!c.text)return c.reply('Escribe el nombre de un país.')
+   const d=await getJson('https://restcountries.com/v3.1/name/'+enc(c.text)+'?fields=name,capital,region,subregion,population,currencies,languages,flags')
+   const x=d[0],currency=Object.values(x.currencies||{}).map(v=>v.name).join(', ')
+   return c.reply('🌍 *'+x.name.common+'*\nCapital: '+(x.capital||['N/D']).join(', ')+'\nRegión: '+x.region+' / '+(x.subregion||'')+'\nPoblación: '+Number(x.population).toLocaleString('es-CO')+'\nMoneda: '+(currency||'N/D')+'\nIdiomas: '+Object.values(x.languages||{}).join(', '))
+ }),
+ U('ipinfo',['ip'],'[ip]','Consulta datos públicos de una dirección IP.',async c=>{
+   const ip=(c.args[0]||'').trim();if(ip&&!/^(?:\d{1,3}\.){3}\d{1,3}$|^[0-9a-f:]+$/i.test(ip))return c.reply('Escribe una dirección IPv4 o IPv6 válida.')
+   const d=await getJson('https://ipwho.is/'+(ip||''))
+   if(!d.success)return c.reply('No pude consultar esa dirección IP.')
+   return c.reply('🌐 *INFORMACIÓN IP*\nIP: '+d.ip+'\nPaís: '+d.country+'\nRegión: '+d.region+'\nCiudad: '+d.city+'\nProveedor: '+(d.connection?.isp||'N/D')+'\nZona horaria: '+(d.timezone?.id||'N/D'))
+ }),
+ U('lyrics',['letracancion'],'<canción>','Busca la letra de una canción.',async c=>{
+   if(!c.text)return c.reply('Escribe artista y canción.')
+   const parts=c.text.split(' - ');if(parts.length<2)return c.reply('Usa artista - canción para buscar la letra.')
+   const d=await getJson('https://api.lyrics.ovh/v1/'+enc(parts[0])+'/'+enc(parts.slice(1).join(' - ')))
+   return c.reply('🎵 *'+c.text+'*\n\n'+String(d.lyrics||'No encontré la letra.').slice(0,3500))
+ }),
+ U('qrcode',[],'<url o texto>','Genera un código QR.',async c=>{
+   if(!c.text)return c.reply('Escribe un enlace o texto para convertirlo en QR.')
+   const url='https://api.qrserver.com/v1/create-qr-code/?size=600x600&data='+enc(c.text.slice(0,1500))
+   return c.send({image:{url},caption:'QR generado por Dany Modz.'})
+ }),
+ U('say',['decir'],'<texto>','Repite el texto que envíes.',async c=>{
+   if(!c.text)return c.reply('Escribe el texto que quieres repetir.')
+   return c.reply(c.text.slice(0,1500))
+ }),
+ U('translate',['traducir','trad'],'<idioma> <texto>','Traduce un texto al idioma indicado.',async c=>{
+   const lang=c.args[0];const text=c.args.slice(1).join(' ')
+   if(!lang||!text)return c.reply('Uso: '+c.prefix+'translate en Hola, ¿cómo estás?')
+   const d=await getJson('https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl='+enc(lang)+'&dt=t&q='+enc(text))
+   return c.reply((d[0]||[]).map(x=>x[0]).join(''))
+ }),
+ U('getpic',['pfp'],'<mención>','Muestra la foto de perfil pública de un usuario.',async c=>{
+   const jid=c.target||c.sender
+   try{const url=await c.sock.profilePictureUrl(jid,'image');return c.send({image:{url},caption:'Foto de perfil de @'+num(jid),mentions:[jid]})}
+   catch{return c.reply('Ese usuario no tiene una foto de perfil visible.')}
+ }),
+ U('lid',['mylid'],'','Muestra tu identificador de WhatsApp disponible en el mensaje.',async c=>{
+   return c.reply('Tu identificador disponible es:\n'+c.sender+'\nLID del mensaje: '+(c.msg.key.participant||c.msg.key.remoteJid))
+ }),
+ U('gitclone',[],'<url de GitHub>','Abre un repositorio de GitHub sin ejecutar código descargado.',async c=>{
+   const raw=c.args[0]||'';if(!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/i.test(raw))return c.reply('Envía la URL HTTPS de un repositorio público de GitHub.')
+   const url=raw.replace(/\.git$/,'').replace(/\/$/,'')
+   return c.reply('📦 Repositorio detectado. Puedes revisarlo y descargarlo desde:\n'+url+'/archive/refs/heads/HEAD.zip')
+ }),
+ U('ssweb',['ss'],'<url>','Genera una vista previa de una página web.',async c=>{
+   if(!validUrl(c.args[0])||!safeHost(c.args[0]))return c.reply('Envía una URL pública válida.')
+   const url='https://image.thum.io/get/width/1200/crop/900/noanimate/'+encodeURIComponent(c.args[0])
+   return c.send({image:{url},caption:'Vista previa de '+c.args[0]})
+ }),
+ U('tenor',['tenorsearch'],'<texto>','Busca GIFs en Tenor.',async c=>{
+   if(!c.text)return c.reply('Escribe qué GIF quieres buscar.')
+   return c.reply('🎞️ Resultados de Tenor:\nhttps://tenor.com/search/'+enc(c.text).replace(/%20/g,'-')+'-gifs')
+ }),
+ U('toimg',['toimage'],'(responde a un sticker)','Convierte un sticker en imagen PNG.',async c=>{
+   const m=await urlOf(c);if(!m||m.type!=='stickerMessage')return c.reply('Responde a un sticker con '+c.prefix+'toimg.')
+   const inp=tmpFile('webp'),out=tmpFile('png')
+   try{fs.writeFileSync(inp,await m.buffer());await run('ffmpeg',['-y','-i',inp,'-frames:v','1',out]);return c.send({image:fs.readFileSync(out),caption:'Sticker convertido a imagen.'})}finally{rm(inp,out)}
+ }),
+ U('tomp3',['toaud','toaudio'],'(responde a video o audio)','Convierte un video o audio en MP3.',async c=>{
+   const m=await urlOf(c);if(!m||!['videoMessage','audioMessage'].includes(m.type))return c.reply('Responde a un video o audio con '+c.prefix+'tomp3.')
+   const inp=tmpFile('in'),out=tmpFile('mp3')
+   try{fs.writeFileSync(inp,await m.buffer());await run('ffmpeg',['-y','-i',inp,'-vn','-c:a','libmp3lame','-b:a','128k',out]);return c.send({audio:fs.readFileSync(out),mimetype:'audio/mpeg',fileName:'dany-audio.mp3'})}finally{rm(inp,out)}
+ }),
+ U('todoc',['tofile','todocumento'],'(responde a video o audio)','Envía un video o audio como archivo.',async c=>{
+   const m=await urlOf(c);if(!m||!['videoMessage','audioMessage'].includes(m.type))return c.reply('Responde a un video o audio con '+c.prefix+'todoc.')
+   return c.send({document:await m.buffer(),mimetype:m.type==='videoMessage'?'video/mp4':'audio/ogg',fileName:m.type==='videoMessage'?'video.mp4':'audio.ogg'})
+ }),
+ U('resize',['redimensionar'],'<ancho> <alto> (responde a imagen)','Cambia el tamaño de una imagen.',async c=>{
+   const m=await urlOf(c),w=Number(c.args[0]),h=Number(c.args[1])
+   if(!m||m.type!=='imageMessage'||!Number.isInteger(w)||!Number.isInteger(h)||w<32||h<32||w>2000||h>2000)return c.reply('Responde a una imagen: '+c.prefix+'resize 512 512 (32–2000 px).')
+   const inp=tmpFile('in'),out=tmpFile('png')
+   try{fs.writeFileSync(inp,await m.buffer());await run('ffmpeg',['-y','-i',inp,'-vf','scale='+w+':'+h,out]);return c.send({image:fs.readFileSync(out),caption:'Imagen redimensionada a '+w+'×'+h+'.'})}finally{rm(inp,out)}
+ })
+]
