@@ -129,7 +129,7 @@ El servidor escucha solo en `127.0.0.1:8787`. Para que Vercel pueda alcanzarlo, 
 
 El panel local se sirve desde el mismo proceso Node.js del bot y escucha por defecto solo en `127.0.0.1:8787`. Configura `WEB_PASSWORD` (mínimo 12 caracteres) y `WEB_SESSION_SECRET` (mínimo 32 caracteres). Para las peticiones remotas, `WEB_RELAY_TOKEN` y `WEB_PUBLIC_ORIGIN` deben coincidir con los valores configurados en Vercel. El servidor rechaza peticiones remotas si falta el token o el origen no coincide.
 
-En el campo de vinculación se escribe el número completo con `+` y código de país, sin espacios, puntos ni guiones (por ejemplo `+573243479350`). El servidor valida el formato y elimina únicamente el `+` antes de solicitar el código a Baileys.
+En el campo de vinculación se escribe el número completo con `+` y código de país, sin espacios, puntos ni guiones (por ejemplo `+57XXXXXXXXXX`). El servidor valida el formato y elimina únicamente el `+` antes de solicitar el código a Baileys.
 
 El panel permite elegir uno o dos prefijos activos entre `/`, `+`, `!` y `.` para la instancia principal. La selección se guarda en `data/db.json`; los subbots conservan sus propias configuraciones.
 
