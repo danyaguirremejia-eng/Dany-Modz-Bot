@@ -36,7 +36,8 @@ export default [
    const title=body.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g,' ').trim()
    return c.reply('🌐 *GET '+res.status+'*\nURL: '+url.href+'\nTipo: '+type+'\n'+(title?'Título: '+title+'\n':'')+'\nRespuesta (máx. 5 KB):\n'+body.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').slice(0,1800))
  }),
-\n U('tourl',[],'(responde a un archivo)','Sube un archivo a un servicio público y devuelve su enlace.',async c=>{
+
+ U('tourl',[],'(responde a un archivo)','Sube un archivo a un servicio público y devuelve su enlace.',async c=>{
    const m=mediaReply(c);if(!m)return c.reply('Responde a una imagen, sticker, video o audio con '+c.prefix+'tourl.')
    const buf=await m.buffer();if(buf.length>10*1024*1024)return c.reply('El archivo supera el límite de 10 MB.')
    const ext=m.type==='imageMessage'?'jpg':m.type==='videoMessage'?'mp4':m.type==='audioMessage'?'ogg':'webp'
