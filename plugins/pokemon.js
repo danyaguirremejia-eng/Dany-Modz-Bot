@@ -205,7 +205,7 @@ export default [
    if(!c.target||c.target===c.sender)return usage(c,'cambiar @usuario <tu id> <su id>')
    const a=find(user(c.sender),c.args[1]),b=find(user(c.target),c.args[2]);if(!a||!b)return c.reply('No encuentro ambos Pokémon. Indica sus ID de equipo.')
    const g=state(c.g);g.trades[c.target]={from:c.sender,a:a.uid,b:b.uid,at:Date.now()}
-   return c.reply('🔄 '+tag(c.target)+', '+tag(c.sender)+' propone intercambiar '+a.name+' por '+b.name+'. Usa '+c.prefix+'aceptarintercambio o '+c.prefix+'rechazar.',[c.sender,c.target])
+   return c.reply('🔄 '+tag(c.target)+', '+tag(c.sender)+' propone intercambiar '+a.name+' por '+b.name+'. Usa '+c.prefix+'aceptar o '+c.prefix+'rechazar.',[c.sender,c.target])
  }),
  mk('ptop',['toppk'],'[global]','Clasifica entrenadores del grupo por Pokémon.',async c=>{
    const {db}=await import('../lib/db.js');const rows=Object.entries(db.users).map(([jid,u])=>[jid,(u.pokemon||[]).length]).sort((a,b)=>b[1]-a[1]).slice(0,10)
