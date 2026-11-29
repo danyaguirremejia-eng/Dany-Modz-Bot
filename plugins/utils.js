@@ -22,7 +22,8 @@ const privateIp = ip => {
 }
 const safeHost=s=>{const u=new URL(s);return !['localhost','127.0.0.1','0.0.0.0','::1'].includes(u.hostname)&&!/^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(u.hostname)}
 
-export default [\n U('get',[],'<url pública>','Realiza una solicitud GET segura a una página pública.',async c=>{
+export default [
+ U('get',[],'<url pública>','Realiza una solicitud GET segura a una página pública.',async c=>{
    const raw=c.args[0];if(!validUrl(raw))return c.reply('Envía una URL HTTP/HTTPS pública válida.')
    const url=new URL(raw);const host=url.hostname.replace(/^\[|\]$/g,'')
    if(url.username||url.password)return c.reply('No se permiten credenciales dentro de la URL.')
