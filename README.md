@@ -5,7 +5,7 @@ Bot de WhatsApp independiente basado en Node.js y Baileys. El proceso de WhatsAp
 ## Estado real de este ZIP
 
 - 11 plugins.
-- 222 comandos registrados y 180 aliases (402 nombres invocables); el conteo se valida cargando todos los plugins en CI.
+- 227 comandos registrados y 182 aliases (409 nombres invocables); el conteo se valida cargando todos los plugins en CI.
 - Categorías: anime, descargas, gacha, grupos, información, perfil, búsqueda, Pokémon, sockets, stickers y utilidades.
 - En SOCKETS se conserva únicamente `code` para vincular subbots; no se registran `serbot`, `subbot` ni `qr`.
 - El bot principal puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`); la selección se guarda en `data/db.json`.
@@ -13,9 +13,10 @@ Bot de WhatsApp independiente basado en Node.js y Baileys. El proceso de WhatsAp
 - `kickc` usa `communityParticipantsUpdate(..., 'remove')`; Baileys 7.0.0-rc14 envía `linked_groups: true` para retirar al participante de los grupos vinculados y devuelve resultados individuales.
 - Gacha usa únicamente los personajes incluidos en `data/characters.json`.
 - `bratvoz` crea el sticker brat y envía aparte una nota de voz con procesamiento local de tono grave/cómico; `.s2` conserva su flujo original.
+- `removebg` y `whatmusic` requieren `REMOVE_BG_API_KEY` y `AUDD_API_TOKEN`, respectivamente. `tourl` sube el archivo a un alojamiento público; úsalo solo con contenido que quieras compartir.
 - Pokémon y paquetes de stickers guardan su estado localmente en `data/`.
 - CI ejecuta `npm ci`, valida la sintaxis y carga todos los plugins para detectar colisiones de comandos y aliases; la instalación auditada terminó con 0 vulnerabilidades.
-- No se ha validado todavía una sesión real de WhatsApp ni el funcionamiento de todos los proveedores externos en un teléfono.
+- No se ha validado todavía una sesión real de WhatsApp ni el funcionamiento de todos los proveedores externos en un teléfono. Los comandos para revelar mensajes de visualización única se excluyen por privacidad; las operaciones GET se limitan a hosts públicos y no siguen redirecciones.
 
 ## Requisitos en Termux (F-Droid)
 
