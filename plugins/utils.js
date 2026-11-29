@@ -1,7 +1,7 @@
 import fs from 'fs'
 import { findMedia } from '../lib/message.js'
-import { run, tmpFile, rm, getJson, getBuffer, num } from '../lib/utils.js'
-import { toWebp, emojiSticker } from '../lib/media.js'
+import { run, tmpFile, rm, getJson, num } from '../lib/utils.js'
+import { toWebp, emojiSticker, extractAudio } from '../lib/media.js'\nimport config from '../config.js'
 
 const enc=s=>encodeURIComponent(String(s||'').trim())
 const validUrl=s=>{try{const u=new URL(s);return ['http:','https:'].includes(u.protocol)&&!['localhost','127.0.0.1','::1'].includes(u.hostname)}catch{return false}}
@@ -10,7 +10,39 @@ const mediaReply=c=>findMedia(c.p,['imageMessage','videoMessage','audioMessage',
 const urlOf=async c=>{const m=mediaReply(c);if(!m)return null;return m}
 const safeHost=s=>{const u=new URL(s);return !['localhost','127.0.0.1','0.0.0.0','::1'].includes(u.hostname)&&!/^10\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(u.hostname)}
 
-export default [
+export default [\n U('tourl',[],'(responde a un archivo)','Sube un archivo a un servicio público y devuelve su enlace.',async c=>{
+   const m=mediaReply(c);if(!m)return c.reply('Responde a una imagen, sticker, video o audio con '+c.prefix+'tourl.')
+   const buf=await m.buffer();if(buf.length>10*1024*1024)return c.reply('El archivo supera el límite de 10 MB.')
+   const ext=m.type==='imageMessage'?'jpg':m.type==='videoMessage'?'mp4':m.type==='audioMessage'?'ogg':'webp'
+   const form=new FormData();form.append('reqtype','fileupload');form.append('fileToUpload',new Blob([buf]),'dany-upload.'+ext)
+   const res=await fetch('https://catbox.moe/user/api.php',{method:'POST',body:form});const url=(await res.text()).trim()
+   if(!res.ok||!/^https:\/\/files\.catbox\.moe\/[\w]+\.[\w]+$/i.test(url))return c.reply('No pude subir el archivo. Intenta más tarde.')
+   return c.reply('🔗 Enlace público creado (cualquiera que lo tenga podrá abrirlo):\n'+url)
+ }),
+ U('removebg',[],'(responde a una imagen)','Elimina el fondo de una imagen usando remove.bg.',async c=>{
+   if(!config.removeBgKey)return c.reply('Esta función necesita REMOVE_BG_API_KEY en el entorno del bot.')
+   const m=mediaReply(c);if(!m||m.type!=='imageMessage')return c.reply('Responde a una imagen con '+c.prefix+'removebg.')
+   const form=new FormData();form.append('image_file',new Blob([await m.buffer()],{type:'image/jpeg'}),'image.jpg');form.append('size','auto')
+   const res=await fetch('https://api.remove.bg/v1.0/removebg',{method:'POST',headers:{'X-Api-Key':config.removeBgKey},body:form})
+   if(!res.ok)return c.reply('remove.bg respondió con error '+res.status+'. Revisa tu clave o cuota.')
+   return c.send({image:Buffer.from(await res.arrayBuffer()),caption:'Fondo eliminado.'})
+ }),
+ U('hd',['upscale'],'(responde a una imagen)','Mejora una imagen con escalado y enfoque local.',async c=>{
+   const m=mediaReply(c);if(!m||m.type!=='imageMessage')return c.reply('Responde a una imagen con '+c.prefix+'hd.')
+   const inp=tmpFile('in'),out=tmpFile('png')
+   try{fs.writeFileSync(inp,await m.buffer());await run('ffmpeg',['-y','-i',inp,'-vf','scale=iw*2:ih*2:flags=lanczos,unsharp=5:5:0.8:3:3:0.35','-frames:v','1',out]);return c.send({image:fs.readFileSync(out),caption:'Imagen ampliada 2× y enfocada localmente.'})}finally{rm(inp,out)}
+ }),
+ U('whatmusic',['shazam'],'(responde a audio o video)','Reconoce una canción usando AudD.',async c=>{
+   if(!config.auddToken)return c.reply('Esta función necesita AUDD_API_TOKEN en el entorno del bot.')
+   const m=mediaReply(c);if(!m||!['audioMessage','videoMessage'].includes(m.type))return c.reply('Responde a un audio o video con '+c.prefix+'whatmusic.')
+   let buf=await m.buffer();if(m.type==='videoMessage')buf=await extractAudio(buf)
+   if(!buf)return c.reply('No pude extraer audio de ese archivo.')
+   const form=new FormData();form.append('api_token',config.auddToken);form.append('return','apple_music,spotify');form.append('file',new Blob([buf],{type:'audio/ogg'}),'audio.ogg')
+   const res=await fetch('https://api.audd.io/',{method:'POST',body:form}),data=await res.json()
+   if(!res.ok||data.status!=='success'||!data.result)return c.reply('No pude identificar la canción.')
+   const x=data.result;return c.reply('🎵 *'+x.title+'*\nArtista: '+x.artist+'\nÁlbum: '+(x.album||'N/D')+'\n'+(x.song_link||x.apple_music?.url||''))
+ }),
+
  U('afk',[],'[motivo]','Activa o desactiva tu aviso de ausencia.',async c=>{
    const u=(await import('../lib/db.js')).user(c.sender)
    if(u.afk&&!c.text){delete u.afk;(await import('../lib/db.js')).save();return c.reply('🌤️ Ya no estás en modo AFK.')}
