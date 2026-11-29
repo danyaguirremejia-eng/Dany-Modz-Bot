@@ -78,7 +78,17 @@ export function startWebServer() {
           const exists=runWithTenant(target,()=>!!db.account)
           if(!exists) return json(res,404,{error:'Cuenta no encontrada.'})
           runWithTenant(target,()=>{db.account={...db.account,disabled:action==='disable',updatedAt:Date.now()};save()})
-          if(action==='disable') for(const bot of [...bots.values()]) if(bot.tenantId===target) await stopBot(bot.id)
+          if(action==='disable') {
+            for(const bot of [...bots.values()]) if(bot.tenantId===target) await stopBot(bot.id)
+          } else {
+            const dir=path.join('./sessions',target)
+            const isPlatformOwner=runWithTenant(target,()=>db.account?.role==='owner')
+            if(fs.existsSync(path.join(dir,'creds.json'))) await startBot({id:target,tenantId:target,dir,isPlatformOwner})
+            if(fs.existsSync(dir)) for(const sub of fs.readdirSync(dir).filter(name=>name.startsWith(`sub-${target}-`))) {
+              const subDir=path.join(dir,sub)
+              if(fs.existsSync(path.join(subDir,'creds.json'))) await startBot({id:sub,tenantId:target,dir:subDir,isPlatformOwner})
+            }
+          }
           return json(res,200,{ok:true,disabled:action==='disable'})
         }
         return json(res,404,{error:'Acción administrativa no encontrada.'})
