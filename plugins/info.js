@@ -5,7 +5,7 @@ import { bots } from '../lib/bot.js'
 import { db } from '../lib/db.js'
 import { duration } from '../lib/utils.js'
 
-const CATS = { anime: 'ANIME', download: 'DOWNLOAD', gacha: 'GACHA', grupo: 'GRUPO', info: 'INFO', sticker: 'STICKER', subbot: 'SUBBOT' }
+const CATS = { anime: 'ANIME', download: 'DOWNLOAD', gacha: 'GACHA', grupo: 'GRUPO', info: 'INFO', profile: 'PROFILE', search: 'SEARCH', sticker: 'STICKERS', subbot: 'SOCKETS', utils: 'UTILS', pokemon: 'POKEMON' }
 const P = c => db.botSettings[c?.bot?.id]?.commandPrefixes?.[0] || config.displayPrefix || '.'
 const fmt = (command, prefixes) => `› ${[command.name, ...(command.aliases || [])].map(n => prefixes.map(p => `*${p}${n}*`).join(' / ')).join(' • ')}${command.usage ? ` + _<${command.usage}>_` : ''}\n> ${command.desc}`
 const block = (cat, prefixes) => `╭─ ✐ *CATEGORÍA ${CATS[cat]}*\n\n${commands.filter(c => c.category === cat).map(c => fmt(c, prefixes)).join('\n\n')}\n╰──────────`
