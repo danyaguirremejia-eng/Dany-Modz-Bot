@@ -61,7 +61,8 @@ export default [
  U('gitclone',[],'<url de GitHub>','Abre un repositorio de GitHub sin ejecutar código descargado.',async c=>{
    const raw=c.args[0]||'';if(!/^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\.git)?\/?$/i.test(raw))return c.reply('Envía la URL HTTPS de un repositorio público de GitHub.')
    const url=raw.replace(/\.git$/,'').replace(/\/$/,'')
-   return c.reply('📦 Repositorio detectado. Puedes revisarlo y descargarlo desde:\n'+url+'/archive/refs/heads/HEAD.zip')
+   const match=/github\.com\/([\w.-]+)\/([\w.-]+)/i.exec(url),repo=await getJson('https://api.github.com/repos/'+match[1]+'/'+match[2])
+   return c.reply('📦 *'+repo.full_name+'*\nRama principal: '+repo.default_branch+'\nDescarga ZIP: '+url+'/archive/refs/heads/'+encodeURIComponent(repo.default_branch)+'.zip')
  }),
  U('ssweb',['ss'],'<url>','Genera una vista previa de una página web.',async c=>{
    if(!validUrl(c.args[0])||!safeHost(c.args[0]))return c.reply('Envía una URL pública válida.')
