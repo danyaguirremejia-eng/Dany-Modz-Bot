@@ -177,7 +177,7 @@ export default [
    const p=find(user(c.sender),c.args.slice(1).join(' '));if(!p)return c.reply('No encontré ese Pokémon en tu equipo.')
    const g=state(c.g);g.duels[c.target]={from:c.sender,uid:p.uid,at:Date.now()};return c.reply('⚔️ '+tag(c.target)+', '+tag(c.sender)+' te reta. Responde '+c.prefix+'aceptar para luchar o '+c.prefix+'rechazar.',[c.sender,c.target])
  }),
- mk('aceptar',['aceptarintercambio'],'','Acepta un desafío Pokémon pendiente.',async c=>{
+ mk('aceptar',[],'','Acepta un desafío Pokémon pendiente.',async c=>{
    const g=state(c.g),d=g.duels[c.sender];if(!d||Date.now()-d.at>120000)return c.reply('No tienes desafíos pendientes.')
    const a=find(user(d.from),d.uid),b=team(user(c.sender))[0];if(!a||!b)return c.reply('Ambos entrenadores necesitan al menos un Pokémon.')
    const win=Math.random()<.5;add(user(win?d.from:c.sender),100);delete g.duels[c.sender];return saveReply(c,'⚔️ '+a.name+' contra '+b.name+'\n'+(win?tag(d.from):tag(c.sender))+' ganó el combate y recibió 100 monedas.')
