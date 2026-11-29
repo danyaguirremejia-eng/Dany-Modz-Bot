@@ -30,7 +30,8 @@ function showDashboard() {
     $('userName').textContent = currentProfile.name || currentProfile.email || 'usuario'
     $('userRole').textContent = currentProfile.role === 'owner' ? 'OWNER' : 'USUARIO'
   }
-  $('ownerAdmin').hidden = currentProfile?.role !== 'owner';\n  if (currentProfile?.role === 'owner') loadOwnerUsers();\n  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
+  $('ownerAdmin').hidden = currentProfile?.role !== 'owner';
+  if (currentProfile?.role === 'owner') loadOwnerUsers();\n  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function loadOwnerUsers() {
   const host = $('ownerUsers')
