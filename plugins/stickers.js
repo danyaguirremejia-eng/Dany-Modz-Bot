@@ -30,7 +30,8 @@ function savePacks(packs) {
 }
 const packKey = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32)
 const splitPipe = s => String(s || '').split('|').map(x => x.trim())
-\nexport default [
+
+export default [
   {
     name: 's2', aliases: ['sticker2', 'sa'], category: 'sticker', desc: `Responde a un video: lo convierte en sticker (máx. ${config.maxSeconds} s) y conserva su audio.`,
     async run(c) {
