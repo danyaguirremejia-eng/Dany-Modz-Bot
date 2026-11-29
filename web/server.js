@@ -4,8 +4,8 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import config from '../config.js'
-import { bots, startBot, requestPairingCode } from '../lib/bot.js'
-import { db, save, runWithTenant } from '../lib/db.js'
+import { bots, startBot, requestPairingCode, stopBot } from '../lib/bot.js'
+import { db, save, runWithTenant, getTenantIds } from '../lib/db.js'
 import { authenticateRequest } from '../lib/firebase-auth.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public')
@@ -62,6 +62,27 @@ export function startWebServer() {
       const account=runWithTenant(uid,()=>db.account||null)
       if(account?.disabled) return json(res,403,{error:'Esta cuenta está deshabilitada. Contacta al Owner.'})
       runWithTenant(uid,()=>{ db.account={...(db.account||{}),uid,email:user.email,name:user.name,role:user.role,disabled:false,lastSeenAt:Date.now()}; save() })
+      if(url.pathname.startsWith('/api/admin/')) {
+        if(user.role!=='owner') return json(res,403,{error:'Solo el Owner puede administrar cuentas.'})
+        if(req.method==='GET' && url.pathname==='/api/admin/users') {
+          const users=getTenantIds().filter(id=>id!=='main').map(id=>runWithTenant(id,()=>{
+            const a=db.account
+            return a ? {uid:id,email:a.email||'',name:a.name||'',role:a.role||'user',disabled:a.disabled===true,bot:bots.has(id)?(bots.get(id).sock?.user?'connected':'starting'):'offline'} : null
+          })).filter(Boolean)
+          return json(res,200,{users})
+        }
+        const match=url.pathname.match(/^\/api\/admin\/users\/([A-Za-z0-9_-]{1,128})\/(disable|enable)$/)
+        if(req.method==='POST' && match) {
+          const target=match[1], action=match[2]
+          if(target===uid) return json(res,400,{error:'No puedes deshabilitar tu propia cuenta Owner.'})
+          const exists=runWithTenant(target,()=>!!db.account)
+          if(!exists) return json(res,404,{error:'Cuenta no encontrada.'})
+          runWithTenant(target,()=>{db.account={...db.account,disabled:action==='disable',updatedAt:Date.now()};save()})
+          if(action==='disable') for(const bot of [...bots.values()]) if(bot.tenantId===target) await stopBot(bot.id)
+          return json(res,200,{ok:true,disabled:action==='disable'})
+        }
+        return json(res,404,{error:'Acción administrativa no encontrada.'})
+      }
       if(req.method==='GET' && url.pathname==='/api/me') return json(res,200,{uid:user.uid,email:user.email,name:user.name,role:user.role})
       if(req.method==='GET' && url.pathname==='/api/status') return json(res,200,status(uid))
       if(req.method==='POST' && url.pathname==='/api/logout') return json(res,200,{ok:true})
