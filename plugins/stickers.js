@@ -1,4 +1,6 @@
-import config from '../config.js'\nimport fs from 'fs'\nimport path from 'path'
+import config from '../config.js'
+import fs from 'fs'
+import path from 'path'
 import { findMedia, quotedText } from '../lib/message.js'
 import { toWebp, extractAudio, bratVoice, brat } from '../lib/media.js'
 
