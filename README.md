@@ -5,7 +5,7 @@ Bot de WhatsApp independiente basado en Node.js y Baileys. El proceso de WhatsAp
 ## Estado real de este ZIP
 
 - 6 plugins.
-- 154 comandos registrados y 117 alias (271 nombres invocables en total), antes de retirar el módulo de subbots; el total debe recalcularse al instalar.
+- 153 comandos registrados y 115 alias (268 nombres invocables en total), tras retirar el módulo de subbots.
 - El bot principal puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`); la selección se guarda en `data/db.json`.
 - `kickavisos` informa honestamente que no puede enumerar todos los miembros de una comunidad con la API disponible.
 - `kickc` usa `communityParticipantsUpdate(..., 'remove')`; Baileys 7.0.0-rc14 envía `linked_groups: true` para retirar al participante de los grupos vinculados y devuelve resultados individuales.
