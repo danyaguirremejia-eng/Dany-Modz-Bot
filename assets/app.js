@@ -31,7 +31,8 @@ function showDashboard() {
     $('userRole').textContent = currentProfile.role === 'owner' ? 'OWNER' : 'USUARIO'
   }
   $('ownerAdmin').hidden = currentProfile?.role !== 'owner';
-  if (currentProfile?.role === 'owner') loadOwnerUsers();\n  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
+  if (currentProfile?.role === 'owner') loadOwnerUsers();
+  refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
 }
 async function loadOwnerUsers() {
   const host = $('ownerUsers')
