@@ -15,5 +15,7 @@ export default {
   rollCooldown: 15 * 60 * 1000,  // gacha: tirada cada 15 min
   maxSeconds: 10,                // stickers: máximo 10 s
   ytdlp: 'yt-dlp',
-  fontFile: process.env.BRAT_FONT || '',\n  removeBgKey: process.env.REMOVE_BG_API_KEY || '',\n  auddToken: process.env.AUDD_API_TOKEN || ''
+  fontFile: process.env.BRAT_FONT || '',
+  removeBgKey: process.env.REMOVE_BG_API_KEY || '',
+  auddToken: process.env.AUDD_API_TOKEN || ''
 }
