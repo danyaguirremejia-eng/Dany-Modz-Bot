@@ -2,6 +2,7 @@ import { authenticateRequest } from '../lib/firebase-auth.js'
 
 const ALLOWED = new Map([
   ['me', new Set(['GET'])],
+  ['admin/users', new Set(['GET'])],
   ['status', new Set(['GET'])],
   ['prefix', new Set(['POST'])],
   ['pair', new Set(['POST'])],
@@ -35,7 +36,8 @@ export default async function handler(req, res) {
   const rawPath = String(req.url || '').split('?')[0]
   const endpoint = rawPath.replace(/^\/api\//, '').replace(/\/$/, '')
   const methods = ALLOWED.get(endpoint)
-  if (!methods || !methods.has(req.method || '')) return send(res, 404, { error: 'Ruta API no encontrada' })
+  const adminAction = /^admin\/users\/[A-Za-z0-9_-]{1,128}\/(?:disable|enable)$/.test(endpoint)
+  if ((!methods || !methods.has(req.method || '')) && !(adminAction && req.method === 'POST')) return send(res, 404, { error: 'Ruta API no encontrada' })
 
   const publicOrigin = process.env.WEB_PUBLIC_ORIGIN
   const origin = req.headers.origin
