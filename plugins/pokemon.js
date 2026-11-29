@@ -164,7 +164,7 @@ export default [
    p.xp+=xp;p.hp=Math.max(1,p.hp-(win?8:15));add(u,coins)
    return saveReply(c,(win?'🏆 Derrotaste a ':'⚔️ Perdiste contra ')+d.name+'. '+p.name+' ganó '+xp+' XP y '+coins+' monedas.')
  }),
- mk('regalarpk',['darpk'],'<mención> <pokémon>','Regala un Pokémon a otro usuario.',async c=>{
+ mk('pregalar',['darpk'],'<mención> <pokémon>','Regala un Pokémon a otro usuario.',async c=>{
    const u=user(c.sender),p=find(u,c.args.slice(c.target?1:0).join(' '));if(!c.target||!p)return usage(c,'pregalar @usuario <id>')
    u.pokemon=team(u).filter(x=>x.uid!==p.uid);team(user(c.target)).push(p);return saveReply(c,'🎁 '+p.name+' fue regalado a '+tag(c.target)+'.')
  }),
