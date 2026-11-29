@@ -1,4 +1,4 @@
-import config from '../config.js'
+import config from '../config.js'\nimport fs from 'fs'\nimport path from 'path'
 import { findMedia, quotedText } from '../lib/message.js'
 import { toWebp, extractAudio, bratVoice, brat } from '../lib/media.js'
 
@@ -17,7 +17,18 @@ async function sendStickerWithAudio(c, webp, audio) {
   }
 }
 
-export default [
+
+const PACK_FILE = './data/sticker-packs.json'
+function readPacks() {
+  try { return JSON.parse(fs.readFileSync(PACK_FILE, 'utf8')) } catch { return {} }
+}
+function savePacks(packs) {
+  fs.mkdirSync(path.dirname(PACK_FILE), { recursive: true })
+  fs.writeFileSync(PACK_FILE, JSON.stringify(packs))
+}
+const packKey = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32)
+const splitPipe = s => String(s || '').split('|').map(x => x.trim())
+\nexport default [
   {
     name: 's2', aliases: ['sticker2'], category: 'sticker', desc: `Responde a un video: lo convierte en sticker (máx. ${config.maxSeconds} s) y conserva su audio.`,
     async run(c) {
