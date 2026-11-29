@@ -72,6 +72,16 @@ Para validar sintaxis sin conectar WhatsApp:
 npm run check
 ```
 
+## Descargas: comandos y límites
+
+- `.play` / `.mp3`: busca y descarga audio de YouTube; `.play2` / `.mp4`: video de YouTube hasta 480p.
+- `.y2mate` y `.y2matev` son alias de compatibilidad que usan yt-dlp; no dependen del sitio Y2mate.
+- `.facebook`, `.instagram`, `.pinvideo`, `.tiktok`, `.tiktokmp3`, `.twitter` y `.reddit` procesan enlaces HTTPS públicos de sus respectivas plataformas.
+- `.mediafire` descarga documentos de enlaces públicos; límite 100 MB.
+- `.spotify` busca el audio en YouTube (no descarga el archivo protegido de Spotify); `.spotifysearch` muestra resultados de búsqueda.
+- Las descargas con yt-dlp tienen un límite de 60 MB y requieren `yt-dlp` y FFmpeg instalados en Termux. Enlaces privados, eliminados, restringidos por región, con inicio de sesión, DRM o bloqueados por la plataforma pueden fallar. No se garantiza compatibilidad permanente porque las plataformas cambian sus páginas y restricciones.
+- No se debe interpretar que los comandos estén probados en vivo solo porque pasen las verificaciones de sintaxis de CI.
+
 ## Stickers con audio
 
 - `/s2` (o `.s2`) procesa el medio citado, recorta el video a un máximo de 10 segundos y extrae su audio.
