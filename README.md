@@ -4,14 +4,18 @@ Bot de WhatsApp independiente basado en Node.js y Baileys. El proceso de WhatsAp
 
 ## Estado real de este ZIP
 
-- 7 plugins.
-- 154 comandos registrados y 115 alias (269 nombres invocables en total); se conserva únicamente el comando `code` para vincular subbots.
+- 11 plugins.
+- 222 comandos registrados y 180 aliases (402 nombres invocables); el conteo se valida cargando todos los plugins en CI.
+- Categorías: anime, descargas, gacha, grupos, información, perfil, búsqueda, Pokémon, sockets, stickers y utilidades.
+- En SOCKETS se conserva únicamente `code` para vincular subbots; no se registran `serbot`, `subbot` ni `qr`.
 - El bot principal puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`); la selección se guarda en `data/db.json`.
 - `kickavisos` informa honestamente que no puede enumerar todos los miembros de una comunidad con la API disponible.
 - `kickc` usa `communityParticipantsUpdate(..., 'remove')`; Baileys 7.0.0-rc14 envía `linked_groups: true` para retirar al participante de los grupos vinculados y devuelve resultados individuales.
 - Gacha usa únicamente los personajes incluidos en `data/characters.json`.
-- No se ha validado una sesión real de WhatsApp todavía.
-- La carga dinámica de plugins requiere instalar las dependencias (`npm ci` o `npm install`); esa instalación no pudo completarse en el entorno de auditoría por timeout.
+- `bratvoz` crea el sticker brat y envía aparte una nota de voz con procesamiento local de tono grave/cómico; `.s2` conserva su flujo original.
+- Pokémon y paquetes de stickers guardan su estado localmente en `data/`.
+- CI ejecuta `npm ci`, valida la sintaxis y carga todos los plugins para detectar colisiones de comandos y aliases; la instalación auditada terminó con 0 vulnerabilidades.
+- No se ha validado todavía una sesión real de WhatsApp ni el funcionamiento de todos los proveedores externos en un teléfono.
 
 ## Requisitos en Termux (F-Droid)
 
