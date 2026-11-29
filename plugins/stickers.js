@@ -1,6 +1,6 @@
 import config from '../config.js'
 import { findMedia, quotedText } from '../lib/message.js'
-import { toWebp, extractAudio, tts, brat } from '../lib/media.js'
+import { toWebp, extractAudio, bratVoice, brat } from '../lib/media.js'
 
 // Baileys no expone todavía un método estable/documentado para adjuntar audio al sticker.
 // Fallback compatible: envía el sticker y después la pista como nota de voz.
@@ -41,14 +41,14 @@ export default [
     }
   },
   {
-    name: 'bratvoz', category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat con el texto, más una voz que lo lee.',
+    name: 'bratvoz', category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat con voz masculina grave y efecto cómico.',
     async run(c) {
       const text = c.text || quotedText(c.p)
       if (!text) return c.reply(`Escribe un texto. Ej: *${c.prefix}bratvoz hola mundo*`)
       const webp = await toWebp(await brat(text))
-      const audio = await tts(text).catch(error => { console.error('[bratvoz-tts]', error); return null })
+      const audio = await bratVoice(text).catch(error => { console.error('[bratvoz-voice]', error); return null })
       await sendStickerWithAudio(c, webp, audio)
-      if (!audio) await c.reply('⚠️ No pude generar la voz esta vez; te envié el sticker sin audio.')
+      if (!audio) await c.reply('⚠️ No pude generar la voz masculina esta vez; te envié el sticker sin audio.')
     }
   },
   {
