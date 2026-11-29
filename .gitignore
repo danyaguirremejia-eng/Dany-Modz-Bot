@@ -1,6 +1,6 @@
 node_modules/
 sessions/
-data/db.json
+data/db.json\ndata/sticker-packs.json\ndata/sticker-packs/
 .env
 *.log
 .DS_Store
