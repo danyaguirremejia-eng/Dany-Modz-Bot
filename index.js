@@ -9,11 +9,19 @@ await loadPlugins()
 console.log(`✔ ${commands.length} comandos cargados`)
 fs.mkdirSync('./sessions', { recursive: true })
 if (fs.existsSync('./sessions/main/creds.json')) {
-  await startBot({ id: 'main', dir: './sessions/main' })
+  await startBot({ id: 'main', tenantId: 'main', dir: './sessions/main' })
   console.log('✔ Sesión principal encontrada; intentando reconectar')
 }
 for (const d of fs.readdirSync('./sessions').filter(d => d.startsWith('sub-'))) {
-  if (fs.existsSync(`./sessions/${d}/creds.json`)) startBot({ id: d, dir: `./sessions/${d}` }).catch(console.error)
+  if (fs.existsSync(`./sessions/${d}/creds.json`)) startBot({ id: d, tenantId: 'main', dir: `./sessions/${d}` }).catch(console.error)
+}
+for (const tenantId of fs.readdirSync('./sessions').filter(d => /^[A-Za-z0-9_-]{1,128}$/.test(d) && d !== 'main' && !d.startsWith('sub-'))) {
+  const dir = `./sessions/${tenantId}`
+  if (fs.existsSync(`${dir}/creds.json`)) startBot({ id: tenantId, tenantId, dir }).catch(console.error)
+  for (const sub of fs.readdirSync(dir).filter(d => d.startsWith(`sub-${tenantId}-`))) {
+    const subDir = `${dir}/${sub}`
+    if (fs.existsSync(`${subDir}/creds.json`)) startBot({ id: sub, tenantId, dir: subDir }).catch(console.error)
+  }
 }
 startScheduler()
 await startWebServer()
