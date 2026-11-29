@@ -96,28 +96,32 @@ La función `api/[...path].js` solo permite `login`, `logout`, `status`, `prefix
 
 ### Variables en Termux
 
-Genera secretos aleatorios (no los publiques ni los envíes por chat):
+El panel usa Firebase Authentication. El proyecto configurado es `dany-protect-app`; habilita en Firebase Console los proveedores **Google** y **Correo/contraseña**, y agrega el dominio de producción a Authentication → Settings → Authorized domains. El registro por correo exige verificación antes de acceder.
+
+Configura en Termux:
 
 ```sh
-export WEB_PASSWORD='una-contraseña-larga-y-única-de-al-menos-12-caracteres'
-export WEB_SESSION_SECRET="$(node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\")"
-export WEB_RELAY_TOKEN="$(node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\")"
-export WEB_PUBLIC_ORIGIN='https://TU-PROYECTO.vercel.app'
+export FIREBASE_PROJECT_ID='dany-protect-app'
+export OWNER_EMAIL='maradonaronalr5@gmail.com'
+export WEB_RELAY_TOKEN="$(node -e "console.log(require('crypto').randomBytes(32).toString('hex'))")"
+export WEB_PUBLIC_ORIGIN='https://dany-modz-bot.vercel.app'
 export WEB_HOST='127.0.0.1'
 export WEB_PORT='8787'
 ```
 
-Guarda `WEB_RELAY_TOKEN` de forma privada para introducir el mismo valor en Vercel como `BOT_RELAY_TOKEN`. No pongas estos valores en el repositorio, en el frontend ni en capturas. El panel local sigue disponible en `http://127.0.0.1:8787`.
+Conserva el mismo `WEB_RELAY_TOKEN` de forma privada para Vercel. El correo Owner se compara en el servidor con el correo verificado del token Firebase; el navegador no puede asignarse ese rol.
 
 ### Variables en Vercel
 
-Configura en Project Settings → Environment Variables:
+Configura en Project Settings → Environment Variables (Production):
 
-- `BOT_RELAY_URL`: URL HTTPS del túnel que termina en el servidor de Termux (sin rutas ni parámetros).
-- `BOT_RELAY_TOKEN`: el mismo secreto que `WEB_RELAY_TOKEN`.
-- `WEB_PUBLIC_ORIGIN`: origen exacto del sitio, por ejemplo `https://tu-proyecto.vercel.app`, sin barra final.
+- `BOT_RELAY_URL`: URL HTTPS del túnel estable hacia Termux.
+- `BOT_RELAY_TOKEN`: el mismo valor que `WEB_RELAY_TOKEN`.
+- `WEB_PUBLIC_ORIGIN`: origen exacto del sitio de producción.
+- `FIREBASE_PROJECT_ID=dany-protect-app`.
+- `OWNER_EMAIL=maradonaronalr5@gmail.com`.
 
-Vuelve a desplegar después de guardar las variables. Mientras falte alguna, la API responde `503` de forma explícita; el panel no simula estar conectado.
+La API valida la firma, emisor, audiencia, caducidad y correo verificado del ID token de Firebase tanto en Vercel como en Termux. Las sesiones, ajustes, grupos y perfiles del bot se guardan por UID en `sessions/<uid>/` y `data/tenants/<uid>/`; los subbots quedan dentro de la carpeta de su propietario. Ninguna cuenta puede consultar ni modificar la sesión o los datos de otra.
 
 ### Túnel desde Termux
 
@@ -126,19 +130,17 @@ El servidor escucha solo en `127.0.0.1:8787`. Para que Vercel pueda alcanzarlo, 
 ### Limitaciones actuales
 
 - El motor Baileys debe permanecer ejecutándose en Termux; si Android cierra Termux o se cae el túnel, la web no podrá operar el bot.
-- La sesión del panel vive en memoria del proceso Termux y se pierde al reiniciar el servidor; el usuario tendrá que iniciar sesión otra vez.
+- La autenticación la gestiona Firebase; las sesiones de WhatsApp y los datos de cada cuenta persisten localmente en Termux.
 - El único comando de vinculación de subbots es `code`; sus sesiones guardadas se reconectan al iniciar.
 - No se ha validado una vinculación real de WhatsApp en esta revisión. Antes de usarlo en producción, completa la configuración del túnel y prueba el emparejamiento con una cuenta de prueba.
 
-## Panel web privado (vinculación)
+## Panel web privado (Firebase)
 
-El panel local se sirve desde el mismo proceso Node.js del bot y escucha por defecto solo en `127.0.0.1:8787`. Configura `WEB_PASSWORD` (mínimo 12 caracteres) y `WEB_SESSION_SECRET` (mínimo 32 caracteres). Para las peticiones remotas, `WEB_RELAY_TOKEN` y `WEB_PUBLIC_ORIGIN` deben coincidir con los valores configurados en Vercel. El servidor rechaza peticiones remotas si falta el token o el origen no coincide.
+Inicia sesión con Google o con correo y contraseña. Las cuentas creadas por correo deben verificar su dirección. El servidor no acepta contraseñas compartidas ni roles enviados por el navegador. El correo Owner configurado en el servidor recibe el rol de propietario después de validar el token de Firebase.
 
-En el campo de vinculación se escribe el número completo con `+` y código de país, sin espacios, puntos ni guiones (por ejemplo `+57XXXXXXXXXX`). El servidor valida el formato y elimina únicamente el `+` antes de solicitar el código a Baileys.
+Cada UID tiene su propio proceso principal, directorio de credenciales de WhatsApp, base de datos y subbots. El proceso principal de cada usuario se inicia al vincular su número y se restaura desde su carpeta al reiniciar Termux. Los prefijos se guardan en la base de datos de esa cuenta.
 
-El panel permite elegir uno o dos prefijos activos entre `/`, `+`, `!` y `.` para la instancia principal. La selección se guarda en `data/db.json` para el bot principal; los subbots conservan su propia sesión.
-
-No publiques `sessions/`, `data/db.json`, `.env`, contraseñas, tokens ni códigos de vinculación. La carpeta `sessions/` contiene credenciales de WhatsApp y debe tratarse como una contraseña.
+No publiques `sessions/`, `data/tenants/`, `data/db.json`, `.env`, tokens ni códigos de vinculación. La carpeta de sesiones contiene credenciales de WhatsApp y debe tratarse como una contraseña.
 
 ## Sitio público y panel privado
 
