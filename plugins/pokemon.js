@@ -194,9 +194,12 @@ export default [
    const win=Math.random()<.5;add(user(win?d.from:c.sender),100);delete g.duels[c.sender]
    return saveReply(c,'⚔️ '+a.name+' contra '+b.name+'\n'+(win?tag(d.from):tag(c.sender))+' ganó el combate y recibió 100 monedas.')
  }),
- mk('rechazar',[],'','Rechaza un desafío Pokémon pendiente.',async c=>{
-   const g=state(c.g),d=g.duels[c.sender];if(!d)return c.reply('No tienes desafíos pendientes.')
-   delete g.duels[c.sender];return saveReply(c,'Desafío rechazado.')
+ mk('rechazar',[],'','Rechaza un intercambio o un desafío Pokémon pendiente.',async c=>{
+   const g=state(c.g),d=g.duels[c.sender],t=g.trades[c.sender]
+   if(!d&&!t)return c.reply('No tienes desafíos ni intercambios pendientes.')
+   if(d)delete g.duels[c.sender]
+   if(t)delete g.trades[c.sender]
+   return saveReply(c,d?'Desafío rechazado.':'Intercambio rechazado.')
  }),
  mk('cambiar',['ptrade'],'<mención> <tu id> <su id>','Propone un intercambio Pokémon.',async c=>{
    if(!c.target||c.target===c.sender)return usage(c,'cambiar @usuario <tu id> <su id>')
