@@ -1,6 +1,6 @@
 import fs from 'fs'
 import config from '../config.js'
-import { db, user, save } from '../lib/db.js'
+import { db, user, save, currentTenant } from '../lib/db.js'
 import { num, duration, pick } from '../lib/utils.js'
 
 const chars = JSON.parse(fs.readFileSync(new URL('../data/characters.json', import.meta.url), 'utf8'))
@@ -9,7 +9,8 @@ const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u030
 const find = q => { q = norm(q); return q ? (byId[q] || chars.find(x => norm(x.name) === q) || chars.find(x => norm(x.name).includes(q))) : null }
 const owned = (g, jid) => Object.entries(g.owners).filter(([, o]) => o === jid).map(([id]) => byId[id]).filter(Boolean)
 const tag = j => '@' + num(j)
-const trades = new Map()   // jid dueño destino -> propuesta
+const trades = new Map()   // propuestas aisladas por cuenta Firebase
+const tradeKey = jid => currentTenant() + ':' + jid
 
 async function sendChar(c, ch, caption, mentions = []) {
   if (ch.img) { try { return await c.send({ image: { url: ch.img }, caption, mentions }) } catch {} }
@@ -106,21 +107,21 @@ export default [
     return c.reply(`🎁 Regalaste ${list.length} personajes a ${tag(c.target)}.`, [c.target])
   }),
 
-  G('trade', ['cambiar'], 'Propón un intercambio.', 'tu personaje / personaje 2', async c => {
+  G('trade', [], 'Propón un intercambio.', 'tu personaje / personaje 2', async c => {
     const [a, b] = c.text.split('/').map(s => s.trim())
     const mine = find(a), theirs = find(b)
     if (!mine || !theirs || c.g.owners[mine.id] !== c.sender) return c.reply(`Uso: ${c.prefix}trade tu personaje / personaje del otro`)
     const o = c.g.owners[theirs.id]
     if (!o || o === c.sender) return c.reply('Ese personaje no pertenece a otro usuario.')
-    trades.set(o, { from: c.sender, mine: mine.id, theirs: theirs.id, at: Date.now() })
+    trades.set(tradeKey(o), { from: c.sender, mine: mine.id, theirs: theirs.id, at: Date.now() })
     return c.reply(`🔄 ${tag(o)}, ${tag(c.sender)} te ofrece *${mine.name}* por *${theirs.name}*.\nResponde con *${c.prefix}accepttrade* (60 s).`, [o, c.sender])
   }),
 
-  G('accepttrade', ['aceptarintercambio'], 'Acepta un intercambio pendiente.', null, async c => {
-    const t = trades.get(c.sender)
+  G('accepttrade', [], 'Acepta un intercambio pendiente.', null, async c => {
+    const t = trades.get(tradeKey(c.sender))
     if (!t || Date.now() - t.at > 60000) return c.reply('No tienes intercambios pendientes.')
     if (c.g.owners[t.mine] !== t.from || c.g.owners[t.theirs] !== c.sender) return c.reply('El intercambio ya no es válido.')
-    c.g.owners[t.mine] = c.sender; c.g.owners[t.theirs] = t.from; trades.delete(c.sender); save()
+    c.g.owners[t.mine] = c.sender; c.g.owners[t.theirs] = t.from; trades.delete(tradeKey(c.sender)); save()
     return c.reply(`✅ Intercambio hecho: *${byId[t.mine].name}* ⇄ *${byId[t.theirs].name}*`)
   }),
 

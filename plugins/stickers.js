@@ -1,6 +1,6 @@
 import config from '../config.js'
 import { findMedia, quotedText } from '../lib/message.js'
-import { toWebp, extractAudio, tts, brat } from '../lib/media.js'
+import { toWebp, extractAudio, bratVoice, brat } from '../lib/media.js'
 
 // Baileys no expone todavía un método estable/documentado para adjuntar audio al sticker.
 // Fallback compatible: envía el sticker y después la pista como nota de voz.
@@ -16,10 +16,12 @@ async function sendStickerWithAudio(c, webp, audio) {
     return false
   }
 }
+const packKey = s => String(s || '').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '').slice(0, 32)
+const splitPipe = s => String(s || '').split('|').map(x => x.trim())
 
 export default [
   {
-    name: 's2', aliases: ['sticker2'], category: 'sticker', desc: `Responde a un video: lo convierte en sticker (máx. ${config.maxSeconds} s) y conserva su audio.`,
+    name: 's2', aliases: ['sticker2', 'sa'], category: 'sticker', desc: `Responde a un video: lo convierte en sticker (máx. ${config.maxSeconds} s) y conserva su audio.`,
     async run(c) {
       const m = findMedia(c.p, ['videoMessage', 'imageMessage'])
       if (!m) return c.reply(`Responde a un video con *${c.prefix}s2*.`)
@@ -41,18 +43,7 @@ export default [
     }
   },
   {
-    name: 'bratvoz', category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat con el texto, más una voz que lo lee.',
-    async run(c) {
-      const text = c.text || quotedText(c.p)
-      if (!text) return c.reply(`Escribe un texto. Ej: *${c.prefix}bratvoz hola mundo*`)
-      const webp = await toWebp(await brat(text))
-      const audio = await tts(text).catch(error => { console.error('[bratvoz-tts]', error); return null })
-      await sendStickerWithAudio(c, webp, audio)
-      if (!audio) await c.reply('⚠️ No pude generar la voz esta vez; te envié el sticker sin audio.')
-    }
-  },
-  {
-    name: 'brat', category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat (sin voz).',
+    name: 'brat', aliases: ['bratv'], category: 'sticker', usage: 'texto', desc: 'Sticker estilo brat (sin voz).',
     async run(c) {
       const text = c.text || quotedText(c.p)
       if (!text) return c.reply(`Escribe un texto. Ej: *${c.prefix}brat hola*`)

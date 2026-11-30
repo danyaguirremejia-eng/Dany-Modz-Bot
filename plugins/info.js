@@ -5,55 +5,75 @@ import { bots } from '../lib/bot.js'
 import { db } from '../lib/db.js'
 import { duration } from '../lib/utils.js'
 
-const CATS = { anime: 'ANIME', download: 'DOWNLOAD', gacha: 'GACHA', grupo: 'GRUPO', info: 'INFO', sticker: 'STICKER', subbot: 'SUBBOT' }
+const CATS = { anime:'ANIME', download:'DESCARGAS', gacha:'GACHA', grupo:'GRUPOS', info:'INFORMACIÓN', profile:'PERFIL', search:'BÚSQUEDA', sticker:'STICKERS', subbot:'SOCKETS', utils:'UTILIDADES', pokemon:'POKÉMON' }
+const CAT_ALIASES = { stickers:'sticker', sockets:'subbot', util:'utils', perfil:'profile', descargas:'download', grupos:'grupo', poke:'pokemon' }
 const P = c => db.botSettings[c?.bot?.id]?.commandPrefixes?.[0] || config.displayPrefix || '.'
-const fmt = (command, prefixes) => `› ${[command.name, ...(command.aliases || [])].map(n => prefixes.map(p => `*${p}${n}*`).join(' / ')).join(' • ')}${command.usage ? ` + _<${command.usage}>_` : ''}\n> ${command.desc}`
-const block = (cat, prefixes) => `╭─ ✐ *CATEGORÍA ${CATS[cat]}*\n\n${commands.filter(c => c.category === cat).map(c => fmt(c, prefixes)).join('\n\n')}\n╰──────────`
+const prefixesFor = c => db.botSettings[c.bot.id]?.commandPrefixes?.length ? db.botSettings[c.bot.id].commandPrefixes : [config.displayPrefix || '.']
+const fmt = (command, prefixes) => {
+  const names = [command.name, ...(command.aliases || [])]
+  const invocations = names.map(n => prefixes.map(p => '*' + p + n + '*').join(' / ')).join(' · ')
+  return '▸ ' + invocations + (command.usage ? '  _<' + command.usage + '>_' : '') + '\n  ' + (command.desc || 'Sin descripción.')
+}
+const categoryBlock = (cat, prefixes) => {
+  const list = commands.filter(c => c.category === cat)
+  return '╭─ ✦ *' + (CATS[cat] || cat.toUpperCase()) + '* · ' + list.length + ' comandos\n\n' + (list.map(c => fmt(c, prefixes)).join('\n\n') || 'Próximamente.') + '\n\n╰────────────'
+}
 const greeting = () => {
   const h = Number(new Intl.DateTimeFormat('en-GB', { timeZone: config.timezone, hour: '2-digit', hourCycle: 'h23' }).format(new Date()))
-  return h < 6 ? '¡Buenas madrugadas!' : h < 12 ? '¡Buenos días!' : h < 19 ? '¡Buenas tardes!' : '¡Buenas noches!'
+  return h < 6 ? 'Buenas madrugadas' : h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches'
 }
 const owners = () => config.owners.map(o => o + '@s.whatsapp.net')
 const toOwners = async (c, label) => {
-  if (!c.text) return c.reply(`Escribe el mensaje. Ej: ${P(c)}${c.command} texto`)
-  for (const o of owners()) await c.sock.sendMessage(o, { text: `*${label}* de @${c.sender.split('@')[0]}:\n${c.text}`, mentions: [c.sender] }).catch(() => {})
+  if (!c.text) return c.reply('Escribe el mensaje. Ej: ' + P(c) + c.command + ' texto')
+  for (const o of owners()) await c.sock.sendMessage(o, { text: '*' + label + '* de @' + c.sender.split('@')[0] + ':\n' + c.text, mentions: [c.sender] }).catch(() => {})
   return c.reply('✅ Enviado al staff, gracias.')
 }
 
 export default [
   {
-    name: 'menu', aliases: ['allmenu', 'help'], category: 'info', usage: 'categoría', desc: 'Muestra la lista de comandos.',
+    name: 'menu', aliases: ['allmenu', 'help'], category: 'info', usage: 'categoría (opcional)', desc: 'Muestra el menú general o una categoría.',
     async run(c) {
-      const arg = (c.args[0] || '').toLowerCase()
-      if (arg === 'cats') return c.reply(`*Categorías:*\n${Object.keys(CATS).map(k => `• ${P(c)}menu ${k}`).join('\n')}`)
-      const head = `> Hola *${c.pushName || 'usuario'}*, soy *${config.botName}*\n> ${greeting()} Aquí tienes el menú de mis comandos.\n\n: 〄 *BOT* › ${config.botName}\n: ☁︎ *WEB* › ${config.web}\n: ꕥ *TIPO* › ${c.bot.isSub ? 'Sub Bot' : 'Principal'}\n: ☄︎ *ACTIVO* › ${duration(Date.now() - c.bot.startedAt)}\n: ❀ *CMDS* › ${commands.length}\n\n> Usa *${P(c)}menu cats* para ver una categoría específica`
-      const cats = CATS[arg] ? [arg] : Object.keys(CATS)
-      const prefixes = db.botSettings[c.bot.id]?.commandPrefixes?.length ? db.botSettings[c.bot.id].commandPrefixes : [config.displayPrefix || '.']
-      return c.reply(head + '\n\n' + cats.map(cat => block(cat, prefixes)).join('\n\n'))
+      let arg = (c.args[0] || '').toLowerCase()
+      arg = CAT_ALIASES[arg] || arg
+      const prefixes = prefixesFor(c)
+      const cats = Object.keys(CATS).filter(k => commands.some(cmd => cmd.category === k))
+      const aliases = commands.reduce((n, cmd) => n + (cmd.aliases || []).length, 0)
+      if (arg === 'cats' || arg === 'categorias' || arg === 'categorías') {
+        return c.reply('╭─ ✦ *MENÚ DANY MODZ*\n│ Selecciona una categoría:\n\n' + cats.map(k => '▸ *' + prefixes[0] + 'menu ' + k + '* — ' + CATS[k] + ' (' + commands.filter(x => x.category === k).length + ')').join('\n') + '\n\n╰─ Usa ' + prefixes[0] + 'menu <categoría>')
+      }
+      if (CATS[arg] && cats.includes(arg)) return c.reply(categoryBlock(arg, prefixes))
+      const list = cats.map(k => '▸ *' + prefixes[0] + 'menu ' + k + '*\n  ' + CATS[k] + ' · ' + commands.filter(x => x.category === k).length + ' comandos').join('\n\n')
+      const head = '╭━━━〔 ✦ *DANY MODZ BOT* 〕━━━╮\n' +
+        '│ ' + greeting() + ', *' + (c.pushName || 'usuario') + '*.\n' +
+        '│ Tu asistente de WhatsApp está listo.\n│\n' +
+        '│ 🤖 *Bot:* ' + config.botName + '\n' +
+        '│ ⚙️ *Tipo:* ' + (c.bot.isSub ? 'Socket vinculado' : 'Principal') + '\n' +
+        '│ ⏱️ *Activo:* ' + duration(Date.now() - c.bot.startedAt) + '\n' +
+        '│ 📚 *Comandos:* ' + commands.length + ' · *Aliases:* ' + aliases + '\n' +
+        '│ 🌐 *Panel:* ' + config.web + '\n' +
+        '│ 🔣 *Prefijos:* ' + prefixes.join('  ') + '\n' +
+        '╰━━━━━━━━━━━━━━━━━━━━╯\n\n*📂 CATEGORÍAS*\n' + list + '\n\n' +
+        '*💡 CÓMO USAR*\n• Escribe ' + prefixes[0] + 'menu <categoría> para ver sus comandos.\n' +
+        '• Usa ' + prefixes[0] + 'menu cats para ver solo las categorías.\n' +
+        '• Los aliases son formas alternativas del mismo comando.\n' +
+        '• Respeta los permisos indicados por cada función.\n\n' +
+        '_Desarrollado para comunidades. Usa los comandos con responsabilidad._'
+      return c.reply(head)
     }
   },
   {
     name: 'infobot', aliases: ['infosocket', 'info'], category: 'info', desc: 'Muestra la información del bot.',
     async run(c) {
       const subs = [...bots.values()].filter(b => b.isSub).length
-      return c.reply(`*${config.botName}*\n• Tipo: ${c.bot.isSub ? 'Sub Bot' : 'Principal'}\n• Activo: ${duration(Date.now() - c.bot.startedAt)}\n• Comandos: ${commands.length}\n• Subbots conectados: ${subs}\n• Grupos registrados: ${Object.keys(db.groups).length}\n• Web: ${config.web}`)
+      return c.reply('*' + config.botName + '*\n• Tipo: ' + (c.bot.isSub ? 'Socket vinculado' : 'Principal') + '\n• Activo: ' + duration(Date.now() - c.bot.startedAt) + '\n• Comandos: ' + commands.length + '\n• Sockets conectados: ' + subs + '\n• Grupos registrados: ' + Object.keys(db.groups).length + '\n• Web: ' + config.web)
     }
   },
-  {
-    name: 'ping', aliases: ['p'], category: 'info', desc: 'Muestra la velocidad del bot.',
-    async run(c) {
-      const lat = Date.now() - Number(c.msg.messageTimestamp) * 1000
-      return c.reply(`🏓 Pong! ${Math.max(0, lat)} ms`)
-    }
-  },
-  {
-    name: 'status', category: 'info', desc: 'Ver el estado del bot.',
-    async run(c) {
-      const mem = process.memoryUsage().rss / 1048576
-      return c.reply(`*Estado*\n• Uptime del sistema: ${duration(os.uptime() * 1000)}\n• RAM del bot: ${mem.toFixed(0)} MB\n• Node: ${process.version}\n• Plataforma: ${os.platform()} ${os.arch()}`)
-    }
-  },
-  { name: 'report', aliases: ['reporte'], category: 'info', usage: 'error', desc: 'Envía un reporte al staff.', run: c => toOwners(c, 'REPORTE') },
-  { name: 'suggest', aliases: ['sug'], category: 'info', usage: 'sugerencia', desc: 'Envía una sugerencia al staff.', run: c => toOwners(c, 'SUGERENCIA') },
-  { name: 'invite', aliases: ['invitar'], category: 'info', usage: 'link', desc: 'Sugiere un grupo a los moderadores.', run: c => toOwners(c, 'INVITACIÓN') }
+  { name:'ping', aliases:['p'], category:'info', desc:'Muestra la velocidad del bot.', async run(c) { const lat = Date.now() - Number(c.msg.messageTimestamp) * 1000; return c.reply('🏓 Pong! ' + Math.max(0, lat) + ' ms') } },
+  { name:'status', category:'info', desc:'Ver el estado del bot.', async run(c) {
+    const mem = process.memoryUsage().rss / 1048576
+    return c.reply('*Estado*\n• Uptime del sistema: ' + duration(os.uptime() * 1000) + '\n• RAM del bot: ' + mem.toFixed(0) + ' MB\n• Node: ' + process.version + '\n• Plataforma: ' + os.platform() + ' ' + os.arch())
+  } },
+  { name:'report', aliases:['reporte'], category:'info', usage:'error', desc:'Envía un reporte al staff.', run:c => toOwners(c,'REPORTE') },
+  { name:'suggest', aliases:['sug'], category:'info', usage:'sugerencia', desc:'Envía una sugerencia al staff.', run:c => toOwners(c,'SUGERENCIA') },
+  { name:'invite', aliases:['invitar'], category:'info', usage:'link', desc:'Sugiere un grupo a los moderadores.', run:c => toOwners(c,'INVITACIÓN') }
 ]
