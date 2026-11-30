@@ -112,7 +112,7 @@ export function startWebServer() {
         if(bots.has(uid)) return json(res,409,{error:'Ya tienes una sesión principal iniciada. Revisa el estado del bot.'})
         attempts.set(key,now)
         const dir=path.join('./sessions',uid)
-        await startBot({id:uid,tenantId:uid,dir,phone:phone.slice(1),isPlatformOwner:user.role==='owner'})
+        await startBot({id:uid,tenantId:uid,dir,isPlatformOwner:user.role==='owner'})
         await waitForPairingReady(uid,15000)
         const code=await requestPairingCode(uid,phone.slice(1))
         return json(res,200,{ok:true,code,expiresIn:60,message:'En WhatsApp abre Dispositivos vinculados > Vincular con número de teléfono.'})
