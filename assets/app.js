@@ -1,7 +1,7 @@
 import { auth, googleProvider } from './firebase-config.js'
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendEmailVerification, signInWithPopup, signOut, reload
+  sendEmailVerification, signInWithRedirect, getRedirectResult, signOut, reload
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'
 
 const $ = id => document.getElementById(id)
@@ -148,6 +148,11 @@ $('phone').addEventListener('input', e => {
   if (e.target.value && !/^\+[1-9]\d{0,14}$/.test(e.target.value)) e.target.setCustomValidity('Usa + y solo números, sin espacios ni signos adicionales.')
 })
 $('refreshStatus').addEventListener('click', refresh)
+getRedirectResult(auth).catch(error => {
+  $('loginError').textContent = error.message || 'No se pudo completar el acceso con Google.'
+  showLogin($('loginError').textContent)
+})
+
 onAuthStateChanged(auth, async user => {
   if (!user) { currentProfile = null; showLanding(); return }
   try {
