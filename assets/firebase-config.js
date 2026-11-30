@@ -3,7 +3,7 @@ import { getAuth, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCSBxC7y0rZ9dj_F2M5xMk7PS7wLUOLJfY',
-  authDomain: 'dany-protect-app.firebaseapp.com',
+  authDomain: 'dany-modz-bot.vercel.app',
   databaseURL: 'https://dany-protect-app-default-rtdb.firebaseio.com',
   projectId: 'dany-protect-app',
   storageBucket: 'dany-protect-app.firebasestorage.app',
