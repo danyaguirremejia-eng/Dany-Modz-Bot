@@ -116,7 +116,7 @@ Vuelve a desplegar después de guardar las variables. Mientras falte alguna, la 
 
 ### Túnel desde Termux
 
-El servidor escucha solo en `127.0.0.1:8787`. Para que Vercel pueda alcanzarlo, inicia un túnel HTTPS saliente (por ejemplo Cloudflare Tunnel) que apunte a `http://127.0.0.1:8787`. No cambies `WEB_HOST` a `0.0.0.0`, no abras el puerto del router y no publiques el servidor directamente. Para una URL estable de producción se necesita configurar un túnel con hostname persistente; los Quick Tunnels son temporales y su URL puede cambiar.
+El servidor escucha solo en `127.0.0.1:8787`. Para que Vercel pueda alcanzarlo, inicia un túnel HTTPS saliente (mediante un servicio de túnel HTTPS persistente compatible) que apunte a `http://127.0.0.1:8787`. No cambies `WEB_HOST` a `0.0.0.0`, no abras el puerto del router y no publiques el servidor directamente. Para una URL estable de producción se necesita configurar un túnel con hostname persistente; los túneles temporales son temporales y su URL puede cambiar.
 
 ### Limitaciones actuales
 
