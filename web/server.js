@@ -4,7 +4,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import config from '../config.js'
-import { bots, startBot, requestPairingCode, stopBot } from '../lib/bot.js'
+import { bots, startBot, requestPairingCode, waitForPairingReady, stopBot } from '../lib/bot.js'
 import { db, save, runWithTenant, getTenantIds } from '../lib/db.js'
 import { authenticateRequest } from '../lib/firebase-auth.js'
 
@@ -44,7 +44,7 @@ export function startWebServer() {
         const file=path.resolve(root, '.'+url.pathname.replace('/assets',''))
         if(!file.startsWith(root+path.sep)) return json(res,403,{error:'Prohibido'})
         if(!fs.existsSync(file)) return json(res,404,{error:'No encontrado'})
-        res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'public, max-age=3600','x-content-type-options':'nosniff'}); return fs.createReadStream(file).pipe(res)
+        res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'}); return fs.createReadStream(file).pipe(res)
       }
       if(req.method==='GET' && url.pathname==='/') { res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}); return fs.createReadStream(path.join(root,'index.html')).pipe(res) }
       if(!url.pathname.startsWith('/api/')) return json(res,404,{error:'No encontrado'})
@@ -113,7 +113,7 @@ export function startWebServer() {
         attempts.set(key,now)
         const dir=path.join('./sessions',uid)
         await startBot({id:uid,tenantId:uid,dir,phone:phone.slice(1),isPlatformOwner:user.role==='owner'})
-        await new Promise(r=>setTimeout(r,2500))
+        await waitForPairingReady(uid,15000)
         const code=await requestPairingCode(uid,phone.slice(1))
         return json(res,200,{ok:true,code,expiresIn:60,message:'En WhatsApp abre Dispositivos vinculados > Vincular con número de teléfono.'})
       }
