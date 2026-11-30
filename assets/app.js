@@ -1,7 +1,7 @@
 import { auth, googleProvider } from './firebase-config.js'
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendEmailVerification, signInWithPopup, signOut, reload
+  sendEmailVerification, signInWithRedirect, getRedirectResult, signOut, reload
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'
 
 const $ = id => document.getElementById(id)
@@ -119,9 +119,8 @@ $('registerAccount').addEventListener('click', async () => {
 $('googleLogin').addEventListener('click', async () => {
   $('loginError').textContent = ''
   try {
-    const credential = await signInWithPopup(auth, googleProvider)
-    if (credential.user.emailVerified) await loadProfile()
-    else await requireVerifiedEmail(credential.user)
+    googleProvider.setCustomParameters({ prompt: 'select_account' })
+    await signInWithRedirect(auth, googleProvider)
   } catch (error) {
     $('loginError').textContent = error.message
   }
@@ -188,6 +187,11 @@ $('phone').addEventListener('input', event => {
   if (event.target.value && !/^\+[1-9]\d{0,14}$/.test(event.target.value)) {
     event.target.setCustomValidity('Usa + y solo números, sin espacios ni signos adicionales.')
   }
+})
+
+getRedirectResult(auth).catch(error => {
+  $('loginError').textContent = error.message || 'No se pudo completar el acceso con Google.'
+  showLogin($('loginError').textContent)
 })
 
 onAuthStateChanged(auth, async user => {
