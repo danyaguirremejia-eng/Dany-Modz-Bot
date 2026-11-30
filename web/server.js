@@ -4,7 +4,7 @@ import path from 'node:path'
 import crypto from 'node:crypto'
 import { fileURLToPath } from 'node:url'
 import config from '../config.js'
-import { bots, startBot, requestPairingCode } from '../lib/bot.js'
+import { bots, startBot, requestPairingCode, waitForPairingReady } from '../lib/bot.js'
 import { db, save } from '../lib/db.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public')
@@ -49,7 +49,7 @@ export function startWebServer() {
         const file=path.resolve(root, '.'+url.pathname.replace('/assets',''))
         if(!file.startsWith(root+path.sep)) return json(res,403,{error:'Prohibido'})
         if(!fs.existsSync(file)) return json(res,404,{error:'No encontrado'})
-        res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'public, max-age=3600','x-content-type-options':'nosniff'}); return fs.createReadStream(file).pipe(res)
+        res.writeHead(200,{'content-type':mime[path.extname(file)]||'application/octet-stream','cache-control':'no-store, max-age=0','x-content-type-options':'nosniff'}); return fs.createReadStream(file).pipe(res)
       }
       if(req.method==='GET' && url.pathname==='/') { res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}); return fs.createReadStream(path.join(root,'index.html')).pipe(res) }
       if(url.pathname.startsWith('/api/')) {
@@ -98,7 +98,7 @@ export function startWebServer() {
           attempts.set('pair:'+ip,now)
           if(bots.has('main')) return json(res,409,{error:'Ya hay un proceso principal activo. Si ya vinculaste el número, revisa el estado del bot.'})
           await startBot({id:'main',dir:'./sessions/main'})
-          await new Promise(r=>setTimeout(r,2500))
+          await waitForPairingReady('main',15000)
           const code=await requestPairingCode('main',phone.slice(1))
           return json(res,200,{ok:true,code,expiresIn:60,message:'En WhatsApp abre Dispositivos vinculados > Vincular con número de teléfono.'})
         }
