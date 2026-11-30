@@ -18,6 +18,16 @@ async function api(path, options = {}) {
   if (!r.ok) throw new Error(data.error || 'Error')
   return data
 }
+async function copyPairCode() {
+  const code = $('pairCode').textContent.trim()
+  if (!code) return
+  try {
+    await navigator.clipboard.writeText(code)
+    $('pairCopyStatus').textContent = 'Código copiado.'
+  } catch {
+    $('pairCopyStatus').textContent = 'No se pudo copiar automáticamente. Mantén pulsado el código para copiarlo.'
+  }
+}
 function showLanding() { $('landing').hidden = false; $('login').hidden = true; $('dashboard').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }) }
 function showLogin(message = '') {
   $('landing').hidden = true; $('dashboard').hidden = true; $('login').hidden = false
@@ -124,7 +134,7 @@ $('pairForm').addEventListener('submit', async e => {
   $('pairButton').disabled = true; $('pairButton').textContent = 'Generando código…'
   try {
     const d = await api('/api/pair', { method: 'POST', body: JSON.stringify({ phone: $('phone').value }) })
-    $('pairCode').textContent = d.code; $('pairResult').hidden = false; refresh()
+    $('pairCode').textContent = d.code; $('pairCopyStatus').textContent = ''; $('pairResult').hidden = false; refresh()
   } catch (err) { $('pairError').textContent = err.message }
   finally { $('pairButton').disabled = false; $('pairButton').innerHTML = 'Generar código <span>→</span>' }
 })
@@ -133,6 +143,7 @@ document.querySelectorAll('input[name="prefix"]').forEach(el => el.addEventListe
   if (chosen.length > 2) { el.checked = false; $('prefixResult').textContent = 'Puedes seleccionar como máximo dos prefijos.' }
   else $('prefixResult').textContent = ''
 }))
+$('copyPairCode').addEventListener('click', copyPairCode)
 $('prefixForm').addEventListener('submit', async e => {
   e.preventDefault()
   const prefixes = [...document.querySelectorAll('input[name="prefix"]:checked')].map(el => el.value)
