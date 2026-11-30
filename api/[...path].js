@@ -98,6 +98,6 @@ export default async function handler(req, res) {
     res.end(await upstream.text())
   } catch (error) {
     console.error('[dany-relay]', error?.name || 'RelayError')
-    send(res, 502, { error: 'No se pudo contactar el bot en Termux. Comprueba que esté iniciado y que el túnel HTTPS siga activo.' })
+    send(res, 502, { error: 'No se pudo contactar el bot en Termux. Comprueba que esté iniciado y que el puente HTTPS esté disponible.' })
   }
 }
