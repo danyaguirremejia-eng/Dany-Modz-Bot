@@ -1,6 +1,5 @@
 const ALLOWED = new Map([
-  ['login', new Set(['POST'])],
-  ['logout', new Set(['POST'])],
+  ['me', new Set(['GET'])],
   ['status', new Set(['GET'])],
   ['prefix', new Set(['POST'])],
   ['pair', new Set(['POST'])],
@@ -73,6 +72,7 @@ export default async function handler(req, res) {
     accept: 'application/json',
     'x-dany-public-origin': publicOrigin,
     'x-dany-client-ip': String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',').pop().trim().slice(0, 64),
+    authorization: String(req.headers.authorization || ''),
   }
   if (origin) headers.origin = origin
   if (req.headers.cookie) headers.cookie = req.headers.cookie
