@@ -30,7 +30,7 @@ function showDashboard() {
     $('userName').textContent = currentProfile.name || currentProfile.email || 'usuario'
     $('userRole').textContent = currentProfile.role === 'owner' ? 'OWNER' : 'USUARIO'
   }
-  $('ownerAdmin').hidden = currentProfile?.role !== 'owner';
+  if ($('ownerAdmin')) $('ownerAdmin').hidden = currentProfile?.role !== 'owner';
   if (currentProfile?.role === 'owner') loadOwnerUsers();
   refresh(); window.scrollTo({ top: 0, behavior: 'smooth' })
 }
@@ -72,12 +72,12 @@ async function refresh() {
     const s = await api('/api/status')
     $('botState').textContent = s.bot === 'connected' ? 'Conectado' : s.bot === 'starting' ? 'Iniciando' : 'Desconectado'
     $('botNumber').textContent = s.number || 'Sin número vinculado'
-    $('subCount').textContent = s.subbots.length
-    $('lastRefresh').textContent = 'Última consulta: ' + new Date().toLocaleTimeString()
-    $('panelState').textContent = 'Firebase · ' + (currentProfile?.role === 'owner' ? 'Owner' : 'Cuenta aislada')
+    $('subCount').textContent = (s.subbots || []).length
+    if ($('lastRefresh')) $('lastRefresh').textContent = 'Última consulta: ' + new Date().toLocaleTimeString()
+    if ($('panelState')) $('panelState').textContent = 'Firebase · ' + (currentProfile?.role === 'owner' ? 'Owner' : 'Cuenta aislada')
     document.querySelectorAll('input[name="prefix"]').forEach(el => el.checked = (s.prefixes || ['.']).includes(el.value))
   } catch (e) {
-    $('lastRefresh').textContent = 'No se pudo actualizar'
+    if ($('lastRefresh')) $('lastRefresh').textContent = 'No se pudo actualizar'
     if (/Inicia sesión|Firebase|verifica/i.test(e.message)) showLogin(e.message)
   }
 }
@@ -124,9 +124,37 @@ $('pairForm').addEventListener('submit', async e => {
   $('pairButton').disabled = true; $('pairButton').textContent = 'Generando código…'
   try {
     const d = await api('/api/pair', { method: 'POST', body: JSON.stringify({ phone: $('phone').value }) })
-    $('pairCode').textContent = d.code; $('pairResult').hidden = false; refresh()
+    $('pairCode').textContent = d.code; $('copyPairStatus').textContent = ''; $('pairResult').hidden = false; refresh()
   } catch (err) { $('pairError').textContent = err.message }
   finally { $('pairButton').disabled = false; $('pairButton').innerHTML = 'Generar código <span>→</span>' }
+})
+$('copyPairCode').addEventListener('click', async () => {
+  const code = $('pairCode').textContent.trim()
+  if (!code) { $('copyPairStatus').textContent = 'Primero genera un código.'; return }
+  const button = $('copyPairCode')
+  button.disabled = true
+  try {
+    if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(code)
+    } else {
+      const field = document.createElement('textarea')
+      field.value = code
+      field.setAttribute('readonly', '')
+      field.style.position = 'fixed'
+      field.style.opacity = '0'
+      document.body.append(field)
+      field.select()
+      const copied = document.execCommand('copy')
+      field.remove()
+      if (!copied) throw new Error('El navegador no permitió copiar. Mantén pulsado el código para copiarlo.')
+    }
+    $('copyPairStatus').textContent = 'Código copiado. Pégalo en WhatsApp.'
+    button.textContent = '¡Copiado!'
+  } catch (error) {
+    $('copyPairStatus').textContent = error.message || 'No se pudo copiar el código.'
+  } finally {
+    button.disabled = false
+  }
 })
 document.querySelectorAll('input[name="prefix"]').forEach(el => el.addEventListener('change', () => {
   const chosen = [...document.querySelectorAll('input[name="prefix"]:checked')]
@@ -147,7 +175,7 @@ $('phone').addEventListener('input', e => {
   e.target.setCustomValidity('')
   if (e.target.value && !/^\+[1-9]\d{0,14}$/.test(e.target.value)) e.target.setCustomValidity('Usa + y solo números, sin espacios ni signos adicionales.')
 })
-$('refreshStatus').addEventListener('click', refresh)
+if ($('refreshStatus')) $('refreshStatus').addEventListener('click', refresh)
 onAuthStateChanged(auth, async user => {
   if (!user) { currentProfile = null; showLanding(); return }
   try {
