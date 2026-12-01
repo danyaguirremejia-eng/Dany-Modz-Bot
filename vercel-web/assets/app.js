@@ -1,7 +1,7 @@
 import { auth, googleProvider } from './firebase-config.js'
 import {
   onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword,
-  sendEmailVerification, signInWithPopup, signOut, reload
+  sendEmailVerification, signInWithRedirect, getRedirectResult, signOut, reload
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'
 
 const $ = id => document.getElementById(id)
@@ -17,6 +17,17 @@ async function api(path, options = {}) {
   const data = await r.json().catch(() => ({ error: 'Respuesta inválida' }))
   if (!r.ok) throw new Error(data.error || 'Error')
   return data
+}
+function formatAuthError(error) {
+  const code = error?.code || 'auth/unknown'
+  const messages = {
+    'auth/unauthorized-domain': 'Este dominio de Vercel no está autorizado en Firebase Authentication. Autoriza dany-modz-bot.vercel.app en Authentication → Settings → Authorized domains.',
+    'auth/operation-not-allowed': 'El acceso con Google no está habilitado en el proyecto Firebase usado por esta web.',
+    'auth/popup-blocked': 'El navegador bloqueó la ventana de Google. Intenta nuevamente.',
+    'auth/network-request-failed': 'No se pudo conectar con Firebase. Revisa tu conexión e inténtalo otra vez.',
+    'auth/invalid-api-key': 'La configuración de Firebase de esta web tiene una API key inválida.'
+  }
+  return (messages[code] || error?.message || 'No se pudo completar el acceso con Google.') + ' (' + code + ')'
 }
 function showLanding() { $('landing').hidden = false; $('login').hidden = true; $('dashboard').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }) }
 function showLogin(message = '') {
@@ -115,8 +126,10 @@ $('registerAccount').addEventListener('click', async () => {
 })
 $('googleLogin').addEventListener('click', async () => {
   $('loginError').textContent = ''
-  try { await signInWithPopup(auth, googleProvider); await loadProfile() }
-  catch (err) { $('loginError').textContent = err.message }
+  try {
+    googleProvider.setCustomParameters({ prompt: 'select_account' })
+    await signInWithRedirect(auth, googleProvider)
+  } catch (err) { showLogin(formatAuthError(err)) }
 })
 $('logout').addEventListener('click', async () => { await signOut(auth); currentProfile = null; showLanding() })
 $('pairForm').addEventListener('submit', async e => {
@@ -184,4 +197,6 @@ onAuthStateChanged(auth, async user => {
     await loadProfile()
   } catch (error) { showLogin(error.message || 'No se pudo validar tu cuenta.') }
 })
+getRedirectResult(auth).catch(error => showLogin(formatAuthError(error)))
+
 setInterval(() => { if (!$('dashboard').hidden) refresh() }, 15000)
