@@ -1,20 +1,24 @@
 import config from '../config.js'
 import { findMedia, quotedText } from '../lib/message.js'
 import { toWebp, extractAudio, tts, brat } from '../lib/media.js'
+import { prepareWAMessageMedia, generateWAMessageFromContent } from '@whiskeysockets/baileys'
 
-// Baileys no expone todavía un método estable/documentado para adjuntar audio al sticker.
-// Fallback compatible: envía el sticker y después la pista como nota de voz.
+// Envía sticker y pista como un único sound sticker nativo de WhatsApp.
 async function sendStickerWithAudio(c, webp, audio) {
-  await c.send({ sticker: webp })
-  if (!audio) return false
-  try {
-    await c.send({ audio, mimetype: 'audio/ogg; codecs=opus', ptt: true })
-    return true
-  } catch (error) {
-    console.error('[sticker-audio]', error)
-    await c.reply('⚠️ El sticker se envió, pero no pude enviar el audio.')
+  if (!audio) {
+    await c.send({ sticker: webp })
     return false
   }
+  const upload = { upload: c.sock.waUploadToServer }
+  const { stickerMessage } = await prepareWAMessageMedia({ sticker: webp }, upload)
+  stickerMessage.isAnimated = true
+  const { audioMessage } = await prepareWAMessageMedia({ audio, mimetype: 'audio/ogg; codecs=opus', ptt: false }, upload)
+  stickerMessage.audioMessage = audioMessage
+  const message = generateWAMessageFromContent(c.chat, {
+    audioStickerMessage: { message: { stickerMessage } }
+  }, { userJid: c.sock.user.id })
+  await c.sock.relayMessage(c.chat, message.message, { messageId: message.key.id })
+  return true
 }
 
 export default [
