@@ -5,8 +5,8 @@ Bot de WhatsApp independiente basado en Node.js y Baileys. El proceso de WhatsAp
 ## Estado real de este ZIP
 
 - 7 plugins.
-- 154 comandos registrados y 117 alias (271 nombres invocables en total).
-- Cada instancia de bot puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`). La selección se guarda por ID de instancia en `data/db.json`; cambiar el bot principal no modifica los subbots ni otras instancias.
+- 154 comandos registrados y 115 alias (269 nombres invocables en total); se conserva únicamente el comando `code` para vincular subbots.
+- El bot principal puede tener uno o dos prefijos simultáneos (`/`, `+`, `!` o `.`); la selección se guarda en `data/db.json`.
 - `kickavisos` informa honestamente que no puede enumerar todos los miembros de una comunidad con la API disponible.
 - `kickc` usa `communityParticipantsUpdate(..., 'remove')`; Baileys 7.0.0-rc14 envía `linked_groups: true` para retirar al participante de los grupos vinculados y devuelve resultados individuales.
 - Gacha usa únicamente los personajes incluidos en `data/characters.json`.
@@ -122,7 +122,7 @@ El servidor escucha solo en `127.0.0.1:8787`. Para que Vercel pueda alcanzarlo, 
 
 - El motor Baileys debe permanecer ejecutándose en Termux; si Android cierra Termux o se cae el túnel, la web no podrá operar el bot.
 - La sesión del panel vive en memoria del proceso Termux y se pierde al reiniciar el servidor; el usuario tendrá que iniciar sesión otra vez.
-- El panel actual muestra el conteo de subbots, pero todavía no implementa una gestión avanzada completa de subbots.
+- El único comando de vinculación de subbots es `code`; sus sesiones guardadas se reconectan al iniciar.
 - No se ha validado una vinculación real de WhatsApp en esta revisión. Antes de usarlo en producción, completa la configuración del túnel y prueba el emparejamiento con una cuenta de prueba.
 
 ## Panel web privado (vinculación)
@@ -131,7 +131,7 @@ El panel local se sirve desde el mismo proceso Node.js del bot y escucha por def
 
 En el campo de vinculación se escribe el número completo con `+` y código de país, sin espacios, puntos ni guiones (por ejemplo `+57XXXXXXXXXX`). El servidor valida el formato y elimina únicamente el `+` antes de solicitar el código a Baileys.
 
-El panel permite elegir uno o dos prefijos activos entre `/`, `+`, `!` y `.` para la instancia principal. La selección se guarda en `data/db.json`; los subbots conservan sus propias configuraciones.
+El panel permite elegir uno o dos prefijos activos entre `/`, `+`, `!` y `.` para la instancia principal. La selección se guarda en `data/db.json` para el bot principal; los subbots conservan su propia sesión.
 
 No publiques `sessions/`, `data/db.json`, `.env`, contraseñas, tokens ni códigos de vinculación. La carpeta `sessions/` contiene credenciales de WhatsApp y debe tratarse como una contraseña.
 
