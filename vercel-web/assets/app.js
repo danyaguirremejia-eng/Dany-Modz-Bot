@@ -14,8 +14,13 @@ async function api(path, options = {}) {
     ...options,
     headers: { 'content-type': 'application/json', authorization: 'Bearer ' + token, ...(options.headers || {}) }
   })
-  const data = await r.json().catch(() => ({ error: 'Respuesta inválida' }))
-  if (!r.ok) throw new Error(data.error || 'Error')
+  const raw = await r.text()
+  let data
+  try { data = JSON.parse(raw) } catch {
+    const type = r.headers.get('content-type') || 'tipo desconocido'
+    throw new Error(`El servidor respondió un formato inválido (HTTP ${r.status}, ${type}). Comprueba el puente de Termux y vuelve a intentar.`)
+  }
+  if (!r.ok) throw new Error(data.error || `Error HTTP ${r.status}`)
   return data
 }
 function formatAuthError(error) {
