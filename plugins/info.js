@@ -31,7 +31,7 @@ const toOwners = async (c, label) => {
 
 export default [
   {
-    name: 'menu', aliases: ['allmenu', 'help'], category: 'info', usage: 'categoría (opcional)', desc: 'Muestra el menú general o una categoría.',
+    name: 'menu', aliases: ['allmenu', 'menú'], category: 'info', usage: 'categoría (opcional)', desc: 'Muestra el menú general o una categoría.',
     async run(c) {
       let arg = (c.args[0] || '').toLowerCase()
       arg = CAT_ALIASES[arg] || arg
@@ -44,7 +44,7 @@ export default [
       if (CATS[arg] && cats.includes(arg)) return c.reply(categoryBlock(arg, prefixes))
       const list = cats.map(k => '▸ *' + prefixes[0] + 'menu ' + k + '*\n  ' + CATS[k] + ' · ' + commands.filter(x => x.category === k).length + ' comandos').join('\n\n')
       const head = '╭━━━〔 ✦ *DANY MODZ BOT* 〕━━━╮\n' +
-        '│ ' + greeting() + ', *' + (c.pushName || 'usuario') + '*.\n' +
+        '│ ' + greeting() + ', *' + (c.pushName || 'usuario') + '* .\n' +
         '│ Tu asistente de WhatsApp está listo.\n│\n' +
         '│ 🤖 *Bot:* ' + config.botName + '\n' +
         '│ ⚙️ *Tipo:* ' + (c.bot.isSub ? 'Socket vinculado' : 'Principal') + '\n' +
@@ -55,10 +55,35 @@ export default [
         '╰━━━━━━━━━━━━━━━━━━━━╯\n\n*📂 CATEGORÍAS*\n' + list + '\n\n' +
         '*💡 CÓMO USAR*\n• Escribe ' + prefixes[0] + 'menu <categoría> para ver sus comandos.\n' +
         '• Usa ' + prefixes[0] + 'menu cats para ver solo las categorías.\n' +
-        '• Los aliases son formas alternativas del mismo comando.\n' +
+        '• Usa ' + prefixes[0] + 'help para consultar cómo usar un comando.\n' +
         '• Respeta los permisos indicados por cada función.\n\n' +
         '_Desarrollado para comunidades. Usa los comandos con responsabilidad._'
       return c.reply(head)
+    }
+  },
+  {
+    name: 'help', aliases: ['ayuda'], category: 'info', usage: 'comando (opcional)', desc: 'Explica cómo usar el bot o un comando concreto.',
+    async run(c) {
+      const prefixes = prefixesFor(c)
+      const query = (c.args[0] || '').toLowerCase().replace(/^[.!/+]/, '')
+      if (query) {
+        const command = commands.find(item => item.name === query || (item.aliases || []).includes(query))
+        if (!command) return c.reply('❌ No encuentro ese comando. Usa *' + prefixes[0] + 'menu* para ver las categorías.')
+        const aliases = (command.aliases || []).length ? '\n• Alias: ' + command.aliases.map(a => '*' + prefixes[0] + a + '*').join(', ') : ''
+        return c.reply('╭─ ✦ *AYUDA: ' + command.name.toUpperCase() + '*\n\n• Uso: *' + prefixes[0] + command.name + (command.usage ? ' ' + command.usage : '') + '*\n• Categoría: ' + (CATS[command.category] || command.category) + '\n• Descripción: ' + (command.desc || 'Sin descripción.') + aliases + '\n\n╰─ Usa *' + prefixes[0] + 'menu* para explorar todos los comandos.')
+      }
+      return c.reply('╭━━〔 ✦ *CENTRO DE AYUDA* 〕━━╮\n\n' +
+        '¿Cómo usar Dany Modz Bot?\n\n' +
+        '1. Todos los comandos comienzan con uno de tus prefijos: ' + prefixes.join(' / ') + '\n' +
+        '2. Escribe el comando y, si lo necesita, añade sus argumentos.\n' +
+        '3. Para convertir medios, responde al video o imagen con el comando indicado.\n' +
+        '4. Algunos comandos requieren permisos de administrador o del Owner.\n\n' +
+        '*CONSULTAS RÁPIDAS*\n' +
+        '• *' + prefixes[0] + 'help ping* — explica un comando.\n' +
+        '• *' + prefixes[0] + 'menu* — abre el catálogo de comandos.\n' +
+        '• *' + prefixes[0] + 'menu sticker* — muestra los comandos de stickers.\n' +
+        '• *' + prefixes[0] + 'ping* — comprueba la respuesta del bot.\n\n' +
+        '╰─ Si necesitas ver la lista completa, usa *' + prefixes[0] + 'menu*.')
     }
   },
   {
