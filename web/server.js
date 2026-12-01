@@ -105,16 +105,16 @@ export function startWebServer() {
         return json(res,200,{ok:true,prefixes})
       }
       if(req.method==='POST' && url.pathname==='/api/pair') {
-        const b=await body(req), phone=String(b.phone||'')
+        const b=await body(req), phoneRaw=String(b.phone||''), phoneDigits=phoneRaw.replace(/\D/g,'')
         const key='pair:'+uid, now=Date.now(), last=attempts.get(key)||0
         if(now-last<60000) return json(res,429,{error:'Espera un minuto antes de solicitar otro código.'})
-        if(!/^\+[1-9]\d{7,14}$/.test(phone)) return json(res,400,{error:'Escribe el número con + y código de país, sin espacios ni guiones.'})
+        if(!/^(?:\+)?[1-9]\d{7,14}$/.test(phoneRaw) || !/^[1-9]\d{7,14}$/.test(phoneDigits)) return json(res,400,{error:'Escribe el código de país y el número, solo números y sin separadores.'})
         if(bots.has(uid)) return json(res,409,{error:'Ya tienes una sesión principal iniciada. Revisa el estado del bot.'})
         attempts.set(key,now)
         const dir=path.join('./sessions',uid)
         await startBot({id:uid,tenantId:uid,dir,isPlatformOwner:user.role==='owner'})
         await waitForPairingReady(uid,15000)
-        const code=await requestPairingCode(uid,phone.slice(1))
+        const code=await requestPairingCode(uid,phoneDigits)
         return json(res,200,{ok:true,code,expiresIn:60,message:'En WhatsApp abre Dispositivos vinculados > Vincular con número de teléfono.'})
       }
       return json(res,404,{error:'Ruta API no encontrada'})
