@@ -144,7 +144,7 @@ $('pairForm').addEventListener('submit', async e => {
     const d = await api('/api/pair', { method: 'POST', body: JSON.stringify({ phone: '+' + $('phone').value.replace(/\D/g, '') }) })
     $('pairCode').textContent = d.code; $('copyPairStatus').textContent = ''; $('pairResult').hidden = false; refresh()
   } catch (err) { $('pairError').textContent = err.message }
-  finally { $('pairButton').disabled = false; $('pairButton').innerHTML = 'Generar código <span>→</span>' }
+  finally { $('pairButton').disabled = false; $('pairButton').innerHTML = 'Generar código de vinculación <span>→</span>' }
 })
 $('copyPairCode').addEventListener('click', async () => {
   const code = $('pairCode').textContent.trim()
