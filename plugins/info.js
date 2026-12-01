@@ -42,20 +42,19 @@ export default [
         return c.reply('╭─ ✦ *MENÚ DANY MODZ*\n│ Selecciona una categoría:\n\n' + cats.map(k => '▸ *' + prefixes[0] + 'menu ' + k + '* — ' + CATS[k] + ' (' + commands.filter(x => x.category === k).length + ')').join('\n') + '\n\n╰─ Usa ' + prefixes[0] + 'menu <categoría>')
       }
       if (CATS[arg] && cats.includes(arg)) return c.reply(categoryBlock(arg, prefixes))
-      const list = cats.map(k => '▸ *' + prefixes[0] + 'menu ' + k + '*\n  ' + CATS[k] + ' · ' + commands.filter(x => x.category === k).length + ' comandos').join('\n\n')
+      const sections = cats.map(k => categoryBlock(k, prefixes)).join('\n\n')
       const head = '╭━━━〔 ✦ *DANY MODZ BOT* 〕━━━╮\n' +
         '│ ' + greeting() + ', *' + (c.pushName || 'usuario') + '* .\n' +
-        '│ Tu asistente de WhatsApp está listo.\n│\n' +
+        '│ Aquí tienes todas las secciones y comandos.\n│\n' +
         '│ 🤖 *Bot:* ' + config.botName + '\n' +
         '│ ⚙️ *Tipo:* ' + (c.bot.isSub ? 'Socket vinculado' : 'Principal') + '\n' +
         '│ ⏱️ *Activo:* ' + duration(Date.now() - c.bot.startedAt) + '\n' +
         '│ 📚 *Comandos:* ' + commands.length + ' · *Aliases:* ' + aliases + '\n' +
         '│ 🌐 *Panel:* ' + config.web + '\n' +
         '│ 🔣 *Prefijos:* ' + prefixes.join('  ') + '\n' +
-        '╰━━━━━━━━━━━━━━━━━━━━╯\n\n*📂 CATEGORÍAS*\n' + list + '\n\n' +
-        '*💡 CÓMO USAR*\n• Escribe ' + prefixes[0] + 'menu <categoría> para ver sus comandos.\n' +
-        '• Usa ' + prefixes[0] + 'menu cats para ver solo las categorías.\n' +
-        '• Usa ' + prefixes[0] + 'help para consultar cómo usar un comando.\n' +
+        '╰━━━━━━━━━━━━━━━━━━━━╯\n\n' + sections + '\n\n' +
+        '*💡 AYUDA*\n• Usa ' + prefixes[0] + 'help para consultar cómo usar un comando.\n' +
+        '• También puedes usar ' + prefixes[0] + 'menu <categoría> para ver una sección individual.\n' +
         '• Respeta los permisos indicados por cada función.\n\n' +
         '_Desarrollado para comunidades. Usa los comandos con responsabilidad._'
       return c.reply(head)
