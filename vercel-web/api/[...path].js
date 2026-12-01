@@ -74,7 +74,7 @@ export default async function handler(req, res) {
   }
 
   const headers = {
-    'x-dany-relay-token': relayToken,
+    'x-dany-relay-token': `Bearer ${relayToken}`,
     'x-dany-public-origin': publicOrigin,
     'x-dany-client-ip': String(req.headers['x-forwarded-for'] || req.headers['x-real-ip'] || '').split(',').pop().trim().slice(0, 64),
     authorization: req.headers.authorization,
