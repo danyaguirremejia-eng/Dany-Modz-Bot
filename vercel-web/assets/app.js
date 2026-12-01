@@ -141,9 +141,19 @@ $('pairForm').addEventListener('submit', async e => {
   e.preventDefault(); $('pairError').textContent = ''; $('pairResult').hidden = true
   $('pairButton').disabled = true; $('pairButton').textContent = 'Generando código…'
   try {
-    const d = await api('/api/pair', { method: 'POST', body: JSON.stringify({ phone: '+' + $('phone').value.replace(/\D/g, '') }) })
-    $('pairCode').textContent = d.code; $('copyPairStatus').textContent = ''; $('pairResult').hidden = false; refresh()
-  } catch (err) { $('pairError').textContent = err.message }
+    const phoneDigits = $('phone').value.replace(/\D/g, '')
+    if (!/^[1-9]\d{7,14}$/.test(phoneDigits)) throw new Error('Escribe el código de país y el número, solo números.')
+    const d = await api('/api/pair', { method: 'POST', body: JSON.stringify({ phone: '+' + phoneDigits }) })
+    const code = String(d.code || '').trim()
+    if (!code) throw new Error(d.message || 'El servidor no devolvió un código de vinculación. Comprueba el estado del bot y vuelve a intentarlo.')
+    $('pairCode').textContent = code
+    $('copyPairStatus').textContent = 'Código listo. Pulsa «Copiar código» para copiarlo.'
+    $('copyPairCode').textContent = 'Copiar código'
+    $('copyPairCode').disabled = false
+    $('pairResult').hidden = false
+    $('pairResult').scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    refresh()
+  } catch (err) { $('pairError').textContent = err.message; $('pairResult').hidden = true }
   finally { $('pairButton').disabled = false; $('pairButton').innerHTML = 'Generar código de vinculación <span>→</span>' }
 })
 $('copyPairCode').addEventListener('click', async () => {
