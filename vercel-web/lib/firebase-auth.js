@@ -40,14 +40,38 @@ export async function verifyFirebaseIdToken(token) {
   }
   const signInProvider = typeof claims.firebase?.sign_in_provider === 'string' ? claims.firebase.sign_in_provider : ''
   const identityEmails = ['google.com', 'github.com'].flatMap(provider => Array.isArray(claims.firebase?.identities?.[provider]) ? claims.firebase.identities[provider] : [])
-  const tokenEmail = typeof claims.email === 'string' ? claims.email : identityEmails.find(value => typeof value === 'string' && value.includes('@')) || ''
+  let tokenEmail = typeof claims.email === 'string' ? claims.email : identityEmails.find(value => typeof value === 'string' && value.includes('@')) || ''
+  let emailVerified = claims.email_verified === true
+  let displayName = typeof claims.name === 'string' ? claims.name.slice(0, 120) : ''
+  let picture = typeof claims.picture === 'string' ? claims.picture.slice(0, 2048) : ''
+
+  // Some OAuth Firebase ID tokens omit email even when the Firebase user record has it.
+  // Resolve the canonical account record using the already-verified ID token.
+  if (!tokenEmail) {
+    const apiKey = process.env.FIREBASE_WEB_API_KEY || 'AIzaSyCSBxC7y0rZ9dj_F2M5xMk7PS7wLUOLJfY'
+    const lookup = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=${encodeURIComponent(apiKey)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ idToken: token }),
+      signal: AbortSignal.timeout(8000)
+    })
+    if (!lookup.ok) throw new Error('Firebase no pudo recuperar el correo del perfil autenticado')
+    const data = await lookup.json()
+    const account = Array.isArray(data.users) ? data.users.find(item => item.localId === claims.sub) : null
+    if (!account) throw new Error('Firebase no encontró el perfil de esta sesión')
+    tokenEmail = typeof account.email === 'string' ? account.email : ''
+    emailVerified = account.emailVerified === true || emailVerified
+    if (!displayName && typeof account.displayName === 'string') displayName = account.displayName.slice(0, 120)
+    if (!picture && typeof account.photoUrl === 'string') picture = account.photoUrl.slice(0, 2048)
+  }
+
   return {
     uid: claims.sub,
     email: tokenEmail.toLowerCase(),
-    emailVerified: claims.email_verified === true,
+    emailVerified,
     signInProvider,
-    name: typeof claims.name === 'string' ? claims.name.slice(0, 120) : '',
-    picture: typeof claims.picture === 'string' ? claims.picture.slice(0, 2048) : ''
+    name: displayName,
+    picture
   }
 }
 
