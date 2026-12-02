@@ -39,9 +39,11 @@ export async function verifyFirebaseIdToken(token) {
     throw new Error('La sesión de Firebase no es válida o ha caducado')
   }
   const signInProvider = typeof claims.firebase?.sign_in_provider === 'string' ? claims.firebase.sign_in_provider : ''
+  const identityEmails = ['google.com', 'github.com'].flatMap(provider => Array.isArray(claims.firebase?.identities?.[provider]) ? claims.firebase.identities[provider] : [])
+  const tokenEmail = typeof claims.email === 'string' ? claims.email : identityEmails.find(value => typeof value === 'string' && value.includes('@')) || ''
   return {
     uid: claims.sub,
-    email: typeof claims.email === 'string' ? claims.email.toLowerCase() : '',
+    email: tokenEmail.toLowerCase(),
     emailVerified: claims.email_verified === true,
     signInProvider,
     name: typeof claims.name === 'string' ? claims.name.slice(0, 120) : '',
