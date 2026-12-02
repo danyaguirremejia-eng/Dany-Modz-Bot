@@ -59,7 +59,12 @@ export async function verifyFirebaseIdToken(token) {
     const data = await lookup.json()
     const account = Array.isArray(data.users) ? data.users.find(item => item.localId === claims.sub) : null
     if (!account) throw new Error('Firebase no encontró el perfil de esta sesión')
-    tokenEmail = typeof account.email === 'string' ? account.email : ''
+    const providerEmail = Array.isArray(account.providerUserInfo)
+      ? account.providerUserInfo.find(item => item.providerId === signInProvider && typeof item.email === 'string' && item.email.includes('@'))?.email
+      : ''
+    tokenEmail = typeof account.email === 'string' && account.email.includes('@')
+      ? account.email
+      : typeof providerEmail === 'string' ? providerEmail : ''
     emailVerified = account.emailVerified === true || emailVerified
     if (!displayName && typeof account.displayName === 'string') displayName = account.displayName.slice(0, 120)
     if (!picture && typeof account.photoUrl === 'string') picture = account.photoUrl.slice(0, 2048)
