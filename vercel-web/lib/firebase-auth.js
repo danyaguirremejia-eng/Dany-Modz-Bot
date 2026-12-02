@@ -38,10 +38,12 @@ export async function verifyFirebaseIdToken(token) {
       !Number.isFinite(claims.auth_time) || claims.auth_time > now + 60) {
     throw new Error('La sesión de Firebase no es válida o ha caducado')
   }
+  const signInProvider = typeof claims.firebase?.sign_in_provider === 'string' ? claims.firebase.sign_in_provider : ''
   return {
     uid: claims.sub,
     email: typeof claims.email === 'string' ? claims.email.toLowerCase() : '',
     emailVerified: claims.email_verified === true,
+    signInProvider,
     name: typeof claims.name === 'string' ? claims.name.slice(0, 120) : '',
     picture: typeof claims.picture === 'string' ? claims.picture.slice(0, 2048) : ''
   }
@@ -51,7 +53,9 @@ export async function authenticateRequest(req) {
   const header = String(req.headers.authorization || '')
   if (!header.startsWith('Bearer ')) throw new Error('Inicia sesión con Google o correo electrónico')
   const user = await verifyFirebaseIdToken(header.slice(7))
-  if (!user.emailVerified) throw new Error('Verifica tu correo electrónico antes de entrar al panel')
+  const trustedOAuth = user.signInProvider === 'google.com' || user.signInProvider === 'github.com'
+  if (!user.email) throw new Error('La cuenta de Firebase no tiene un correo electrónico asociado')
+  if (!user.emailVerified && !trustedOAuth) throw new Error('Verifica tu correo electrónico antes de entrar al panel')
   const ownerEmail = String(process.env.OWNER_EMAIL || 'maradonaronalr5@gmail.com').trim().toLowerCase()
   return { ...user, role: ownerEmail && user.email === ownerEmail ? 'owner' : 'user' }
 }
