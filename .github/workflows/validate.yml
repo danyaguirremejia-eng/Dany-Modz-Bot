@@ -2,7 +2,7 @@ name: Validate Dany Modz Bot
 on:
   pull_request:
   push:
-    branches: [main, firebase-multitenant-auth, integrate/cloudflare-ready]
+    branches: [main, firebase-multitenant-auth, integrate/cloudflare-ready, feat/sasuke-web-rebuild]
 jobs:
   syntax-and-project-check:
     runs-on: ubuntu-latest

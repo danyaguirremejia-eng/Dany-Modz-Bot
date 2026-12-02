@@ -1,88 +1,21 @@
 <!doctype html>
 <html lang="es">
 <head>
-  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#0b0d14">
-  <meta name="description" content="Dany Modz — centro de control para tu bot de WhatsApp.">
-  <title>Dany Modz — Control Center</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/assets/style.css?v=phone-prefix-visible-2">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#08090d">
+  <meta name="description" content="SASUKE — administra tu conexión de WhatsApp en un espacio privado.">
+  <title>SASUKE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/assets/style.css?v=sasuke-2">
+  <script type="importmap">
+    {"imports":{"react":"https://esm.sh/react@18.3.1","react-dom/client":"https://esm.sh/react-dom@18.3.1/client?external=react"}}
+  </script>
 </head>
 <body>
-  <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-  <main class="shell">
-    <header class="site-header">
-      <a class="brand" href="#inicio" aria-label="Dany Modz inicio"><span class="logo">D<span class="logo-dot"></span></span><span class="brand-copy"><b>DANY MODZ</b><small>CONTROL CENTER</small></span></a>
-      <nav class="top-nav"><a href="#funciones">Funciones</a><a href="#como-funciona">Cómo funciona</a><button id="openLogin" class="nav-cta">Abrir panel <span>↗</span></button></nav>
-    </header>
-
-    <section id="landing" class="landing">
-      <div class="hero">
-        <div class="hero-copy">
-          <div class="live-pill"><i></i> WHATSAPP AUTOMATION SUITE</div>
-          <h1>Todo tu bot.<br><span>En tus manos.</span></h1>
-          <p class="hero-lead">Administra tu conexión de WhatsApp, configura tus comandos y controla tu experiencia desde un espacio privado, rápido y sencillo.</p>
-          <div class="hero-actions"><button id="heroLogin" class="primary-btn">Entrar al centro de control <span>→</span></button><a class="text-link" href="#funciones">Descubrir funciones <span>↓</span></a></div>
-          <div class="hero-proof"><span class="proof-mark">DM</span><div><b>Tu espacio. Tu configuración.</b><small>Privado · Modular · Bajo tu control</small></div></div>
-        </div>
-        <div class="hero-visual" aria-label="Vista previa del centro de control">
-          <div class="visual-orbit orbit-a"></div><div class="visual-orbit orbit-b"></div>
-          <div class="preview-card">
-            <div class="preview-top"><span class="preview-brand">D</span><div><b>DANY MODZ</b><small>CONTROL CENTER</small></div><span class="preview-live"><i></i> SISTEMA</span></div>
-            <div class="preview-heading"><span>Resumen de actividad</span><b>Vista previa</b></div>
-            <div class="preview-status"><div class="status-icon">↗</div><div><small>ESTADO DEL BOT</small><strong>Listo para conectar</strong></div><span class="status-pill">EN ESPERA</span></div>
-            <div class="preview-grid"><div><small>CUENTAS</small><b>01</b><span>Espacio privado</span></div><div><small>COMANDOS</small><b>DM</b><span>Configuración propia</span></div></div>
-            <div class="preview-line"><span></span><span></span><span></span><span></span><b>Tu panel, simplificado.</b></div>
-          </div>
-          <div class="float-chip chip-left"><span>⌘</span><div><b>Control directo</b><small>Desde un solo lugar</small></div></div>
-          <div class="float-chip chip-right"><span>✦</span><div><b>Tu cuenta</b><small>Tu bot independiente</small></div></div>
-        </div>
-      </div>
-
-      <div class="trust-strip"><span>DISEÑADO PARA SIMPLIFICAR</span><div><i>◈</i> CONEXIÓN</div><div><i>⌘</i> CONFIGURACIÓN</div><div><i>◎</i> CONTROL</div><div><i>✦</i> PRIVACIDAD</div></div>
-
-      <section id="funciones" class="features-section">
-        <div class="section-heading"><div><div class="eyebrow">HERRAMIENTAS PRINCIPALES</div><h2>Lo esencial, <span>bien organizado.</span></h2></div><p>Accede a las opciones que necesitas sin perderte entre menús ni controles innecesarios.</p></div>
-        <div class="feature-grid">
-          <article class="feature-card feature-large"><div class="feature-icon violet">⌁</div><span class="feature-index">01 / CONEXIÓN</span><h3>Vincula tu WhatsApp.</h3><p>Genera un código de vinculación y conecta tu número de forma guiada.</p><div class="feature-art art-command"><span><i>01</i> Escribe tu número</span><span><i>02</i> Genera el código</span><span><i>03</i> Vincula en WhatsApp</span></div></article>
-          <article class="feature-card"><div class="feature-icon green">⌘</div><span class="feature-index">02 / PERSONALIZACIÓN</span><h3>Tus propios prefijos.</h3><p>Elige hasta dos prefijos para activar tus comandos.</p><div class="sticker-art"><span>/</span><span>.</span><span>!</span></div></article>
-          <article class="feature-card"><div class="feature-icon orange">◉</div><span class="feature-index">03 / ESTADO</span><h3>Todo bajo control.</h3><p>Consulta el estado del bot y las conexiones asociadas a tu cuenta.</p><div class="community-art"><span class="pulse-dot"></span><span>ESTADO EN TIEMPO REAL</span></div></article>
-          <article class="feature-card feature-wide"><div class="feature-icon blue">✧</div><span class="feature-index">04 / CUENTA PRIVADA</span><h3>Tu espacio, separado del resto.</h3><p>Cada usuario administra su propia conexión. Las credenciales de WhatsApp permanecen en tu entorno Termux.</p><button class="inline-link" id="featureLogin">Acceder a mi cuenta <span>→</span></button><div class="settings-art"><div><i></i><i></i><i></i></div><span></span><span></span><span></span></div></article>
-        </div>
-      </section>
-
-      <section id="como-funciona" class="how-section"><div class="eyebrow">EMPIEZA EN MINUTOS</div><h2>Tres pasos. <span>Sin complicaciones.</span></h2><div class="steps"><article><b>01</b><div class="step-icon">⌘</div><h3>Abre tu cuenta</h3><p>Accede con Google o con tu correo electrónico.</p></article><article><b>02</b><div class="step-icon">↔</div><h3>Conecta WhatsApp</h3><p>Introduce tu número y sigue las instrucciones de vinculación.</p></article><article><b>03</b><div class="step-icon">✦</div><h3>Personaliza el bot</h3><p>Configura tus prefijos y consulta el estado desde el panel.</p></article></div></section>
-      <section class="cta-banner"><div><div class="eyebrow">DANY MODZ CONTROL CENTER</div><h2>Tu bot está listo para ti.</h2><p>Entra a tu espacio privado y administra tu conexión.</p></div><button id="bottomLogin" class="primary-btn">Abrir mi panel <span>→</span></button><div class="cta-orb"></div></section>
-    </section>
-
-    <section id="login" class="auth-layout" hidden>
-      <div class="auth-aside"><div class="auth-brand">D</div><div class="eyebrow">DANY MODZ / CUENTA</div><h2>Tu centro de control empieza aquí.</h2><p>Accede a tu espacio privado para administrar tu bot de WhatsApp.</p><div class="auth-aside-foot"><span class="secure-mark">◇</span> Acceso protegido con Firebase</div></div>
-      <div class="panel auth"><button id="backHome" class="back-link">← Volver al inicio</button><div class="eyebrow">BIENVENIDO DE NUEVO</div><h1>Inicia sesión</h1><p>Elige cómo quieres acceder a tu cuenta.</p>
-        <button id="googleLogin" class="google-btn" type="button"><span class="google-g">G</span> Continuar con Google</button>
-        <div class="auth-divider"><span>o con tu correo</span></div>
-        <form id="loginForm"><label for="email">Correo electrónico</label><input id="email" type="email" autocomplete="email" placeholder="nombre@correo.com" required><label for="password">Contraseña</label><input id="password" type="password" autocomplete="current-password" minlength="8" placeholder="Tu contraseña" required><button class="primary-btn auth-submit" type="submit">Iniciar sesión <span>→</span></button><button id="registerAccount" class="register-btn" type="button">¿No tienes cuenta? <b>Crear cuenta</b></button><div id="loginError" class="error" role="alert"></div></form>
-        <small class="hint">Al registrarte con correo, deberás verificar tu dirección antes de entrar. Cada cuenta administra su propia sesión.</small>
-      </div>
-    </section>
-
-    <section id="dashboard" class="dashboard" hidden>
-      <div class="dashboard-head"><div><div class="eyebrow">DANY MODZ / ESPACIO PRIVADO</div><h1>Tu centro de <em>control.</em></h1><p>Administra tu conexión y personaliza tu bot desde aquí.</p></div><button id="logout" class="ghost logout-btn">↗ Cerrar sesión</button></div>
-      <div class="account-strip"><span class="account-avatar">DM</span><div><small>SESIÓN ACTIVA</small><b id="userName">Usuario</b></div><span id="userRole" class="role-pill">USUARIO</span></div>
-      <div class="stats">
-        <article class="panel stat"><div class="stat-top"><span>CONEXIÓN PRINCIPAL</span><i>◉</i></div><b id="botState">Consultando…</b><small id="botNumber">Esperando estado</small></article>
-        <article class="panel stat"><div class="stat-top"><span>SUBBOTS ACTIVOS</span><i>⌘</i></div><b id="subCount">0</b><small>Conexiones vinculadas</small></article>
-        <article class="panel stat"><div class="stat-top"><span>ESTADO DEL PANEL</span><i>◇</i></div><b id="panelState">Seguro</b><small id="lastRefresh">Actualizando estado…</small></article>
-      </div>
-      <div class="dashboard-toolbar"><div><div class="eyebrow">HERRAMIENTAS</div><h2>Administración</h2><p>Configura tu conexión y los comandos del bot.</p></div><button id="refreshStatus" class="ghost" type="button">↻ Actualizar estado</button></div>
-      <div class="dashboard-grid">
-        <div class="panel pair"><div class="section-icon">↔</div><div class="eyebrow">01 / WHATSAPP</div><h2>Vincular número</h2><p>Escribe el código de país y tu número para generar el código de vinculación.</p><form id="pairForm"><label for="phone">Número de WhatsApp</label><div class="phone-input-wrap"><span class="phone-prefix" aria-hidden="true" style="display:inline-flex!important;align-items:center!important;visibility:visible!important;opacity:1!important;min-width:28px!important;color:#f5f6fb!important;font-size:18px!important;font-weight:900!important;padding:0 0 0 14px!important">+</span><input id="phone" type="tel" inputmode="numeric" autocomplete="tel-national" placeholder="573243479350" pattern="[1-9][0-9]{7,14}" maxlength="15" aria-label="Código de país y número de WhatsApp, sin el signo más" required></div><small class="hint">Escribe el código de país y tu número, solo números. El signo + ya está incluido.</small><button id="pairButton" class="primary-btn" type="submit">Generar código de vinculación <span>→</span></button></form><div id="pairResult" class="result" hidden><small>CÓDIGO DE VINCULACIÓN</small><strong id="pairCode"></strong><button id="copyPairCode" class="ghost" type="button">Copiar código</button><small id="copyPairStatus" class="hint" role="status" aria-live="polite"></small><p>En WhatsApp: Dispositivos vinculados → Vincular con número de teléfono. Introduce el código cuanto antes.</p></div><div id="pairError" class="error"></div></div>
-        <div class="panel pair"><div class="section-icon">⌘</div><div class="eyebrow">02 / COMANDOS</div><h2>Prefijos personalizados</h2><p>Selecciona uno o dos símbolos para activar los comandos en tu bot.</p><form id="prefixForm"><fieldset class="prefixChoices"><legend>Tus prefijos</legend><label><input type="checkbox" name="prefix" value="/"> <span>/</span> Barra</label><label><input type="checkbox" name="prefix" value="+"> <span>+</span> Más</label><label><input type="checkbox" name="prefix" value="!"> <span>!</span> Admiración</label><label><input type="checkbox" name="prefix" value="."> <span>.</span> Punto</label></fieldset><small class="hint">Puedes elegir un máximo de dos. Ejemplo: /menu o .menu.</small><button id="prefixButton" type="submit" class="primary-btn">Guardar cambios <span>→</span></button><div id="prefixResult" class="hint" aria-live="polite"></div></form></div>
-      </div>
-      <div id="ownerAdmin" class="panel owner-panel" hidden><div class="eyebrow">ADMINISTRACIÓN DEL PROPIETARIO</div><h2>Gestión de cuentas</h2><div id="ownerUsers" class="owner-users"></div></div>
-      <div class="panel info"><span class="infoIcon">◇</span><div><b>Tus credenciales permanecen privadas</b><p>La sesión de WhatsApp se almacena en tu entorno Termux. Este panel no descarga ni expone tus archivos de sesión.</p></div></div>
-    </section>
-    <footer><span class="footer-brand">D</span><span>© Dany Modz</span><span>Tu bot. Tu espacio.</span><a href="#inicio" id="footerHome">Volver arriba ↑</a></footer>
-  </main>
-  <script type="module" src="/assets/app.js?v=phone-prefix-normalize-2"></script>
-</body></html>
+  <div id="root"><div class="boot"><span class="sharingan"></span><b>SASUKE</b><small>INICIANDO</small></div></div>
+  <script type="module" src="/assets/app.js?v=sasuke-2"></script>
+</body>
+</html>

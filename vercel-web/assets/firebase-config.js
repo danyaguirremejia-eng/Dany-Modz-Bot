@@ -1,5 +1,5 @@
 import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js'
-import { getAuth, GoogleAuthProvider } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'
+import { getAuth, GoogleAuthProvider, GithubAuthProvider } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js'
 
 const firebaseConfig = {
   apiKey: 'AIzaSyCSBxC7y0rZ9dj_F2M5xMk7PS7wLUOLJfY',
@@ -14,3 +14,4 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig)
 export const auth = getAuth(app)
 export const googleProvider = new GoogleAuthProvider()
+export const githubProvider = new GithubAuthProvider()
