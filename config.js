@@ -10,6 +10,7 @@ export default {
   ownerEmail: (process.env.OWNER_EMAIL || 'maradonaronalr5@gmail.com').trim().toLowerCase(),
   webRelayToken: process.env.WEB_RELAY_TOKEN || '',
   webPublicOrigin: process.env.WEB_PUBLIC_ORIGIN || '',
+  webAllowedOrigins: (process.env.WEB_ALLOWED_ORIGINS || process.env.WEB_PUBLIC_ORIGIN || '').split(',').map(origin => origin.trim().replace(/\/$/, '')).filter(Boolean),
   pairingNumber: process.env.BOT_NUMBER || '',
   timezone: process.env.TZ || 'America/Bogota',
   rollCooldown: 15 * 60 * 1000,  // gacha: tirada cada 15 min

@@ -40,8 +40,9 @@ export default async function handler(req, res) {
   if ((!methods || !methods.has(req.method || '')) && !(adminAction && req.method === 'POST')) return send(res, 404, { error: 'Ruta API no encontrada' })
 
   const publicOrigin = process.env.WEB_PUBLIC_ORIGIN
+  const allowedOrigins = (process.env.WEB_ALLOWED_ORIGINS || publicOrigin || '').split(',').map(value => value.trim().replace(/\/$/, '')).filter(Boolean)
   const origin = req.headers.origin
-  if (!publicOrigin || (origin && origin !== publicOrigin) || (req.method !== 'GET' && origin !== publicOrigin)) {
+  if (!allowedOrigins.length || (origin && !allowedOrigins.includes(origin)) || (req.method !== 'GET' && !allowedOrigins.includes(origin || ''))) {
     return send(res, 403, { error: 'Origen no permitido' })
   }
 
