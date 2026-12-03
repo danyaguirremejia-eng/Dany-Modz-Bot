@@ -28,7 +28,7 @@ function trustedRequest(req) {
   const authorization=String(req.headers['x-dany-relay-token']||'')
   if(!expected || expected.length<32 || !safeEqual(authorization,`Bearer ${expected}`)) return false
   const origin=req.headers.origin || req.headers['x-dany-public-origin'] || ''
-  return !!config.webPublicOrigin && origin===config.webPublicOrigin
+  return config.webAllowedOrigins.includes(origin)
 }
 function sasukeTenantId(base44UserId) {
   return 'b44_' + crypto.createHash('sha256').update(base44UserId).digest('hex').slice(0,40)
@@ -99,7 +99,7 @@ function status(uid) {
 
 export function startWebServer() {
   if (!config.webRelayToken || config.webRelayToken.length < 32) throw new Error('Configura WEB_RELAY_TOKEN con al menos 32 caracteres aleatorios.')
-  if (!config.webPublicOrigin) throw new Error('Configura WEB_PUBLIC_ORIGIN con el origen exacto del sitio.')
+  if (!config.webPublicOrigin || !config.webAllowedOrigins.length) throw new Error('Configura WEB_PUBLIC_ORIGIN y WEB_ALLOWED_ORIGINS con los orígenes exactos permitidos.')
   const server=http.createServer(async(req,res)=>{
     try {
       const url=new URL(req.url,'http://localhost')
@@ -118,8 +118,8 @@ export function startWebServer() {
       if(!trustedRequest(req)) return json(res,403,{error:'Acceso de servidor no autorizado'})
       const origin=req.headers.origin || req.headers['x-dany-public-origin']
       if(req.method==='POST' && origin) {
-        const expected=isLocalBrowser(req) ? `http://${req.headers.host}` : config.webPublicOrigin
-        if(origin!==expected) return json(res,403,{error:'Origen no permitido'})
+        const allowed=isLocalBrowser(req) ? origin===`http://${req.headers.host}` : config.webAllowedOrigins.includes(origin)
+        if(!allowed) return json(res,403,{error:'Origen no permitido'})
       }
       let user
       try { user=await authenticateRequest(req) }
