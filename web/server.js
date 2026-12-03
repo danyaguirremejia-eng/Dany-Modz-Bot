@@ -39,12 +39,12 @@ function verifySasukeSignature(req, raw) {
   const nonce=String(req.headers['x-sasuke-nonce'] || '')
   const signature=String(req.headers['x-sasuke-signature'] || '')
   const seconds=Number(timestamp)
-  if(key.length<32 || !/^\\d{10}$/.test(timestamp) || !/^[A-Za-z0-9_-]{16,96}$/.test(nonce) || !/^[a-f0-9]{64}$/.test(signature)) return false
+  if(key.length<32 || !/^\d{10}$/.test(timestamp) || !/^[A-Za-z0-9_-]{16,96}$/.test(nonce) || !/^[a-f0-9]{64}$/.test(signature)) return false
   if(!Number.isFinite(seconds) || Math.abs(Math.floor(Date.now()/1000)-seconds)>300) return false
   const replayKey=timestamp+':'+nonce
   for(const [k,expires] of sasukeNonces) if(expires<Date.now()) sasukeNonces.delete(k)
   if(sasukeNonces.has(replayKey)) return false
-  const message=[timestamp,nonce,req.method.toUpperCase(),new URL(req.url,'http://localhost').pathname,raw].join('\\n')
+  const message=[timestamp,nonce,req.method.toUpperCase(),new URL(req.url,'http://localhost').pathname,raw].join('\n')
   const expected=crypto.createHmac('sha256',key).update(message).digest('hex')
   if(!safeEqual(signature,expected)) return false
   sasukeNonces.set(replayKey,Date.now()+300000)
@@ -60,7 +60,7 @@ async function handleSasukeApi(req,res,url) {
   const base44Uid=String(identity.uid||'')
   const email=String(identity.email||'').trim().toLowerCase()
   const name=String(identity.name||'').slice(0,120)
-  if(!/^[A-Za-z0-9_-]{1,128}$/.test(base44Uid) || !email || email.length>254 || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return json(res,401,{error:'Identidad Base44 incompleta.'})
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(base44Uid) || !email || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res,401,{error:'Identidad Base44 incompleta.'})
   const uid=sasukeTenantId(base44Uid)
   const role=email===String(config.ownerEmail||'').toLowerCase()?'owner':'user'
   const account=runWithTenant(uid,()=>db.account||null)
@@ -77,10 +77,10 @@ async function handleSasukeApi(req,res,url) {
     return json(res,200,{ok:true,prefixes})
   }
   if(req.method==='POST' && operation==='pair') {
-    const phoneRaw=String(payload.phone||''), phoneDigits=phoneRaw.replace(/\\D/g,'')
+    const phoneRaw=String(payload.phone||''), phoneDigits=phoneRaw.replace(/\D/g,'')
     const key='pair:'+uid, now=Date.now(), last=attempts.get(key)||0
     if(now-last<60000) return json(res,429,{error:'Espera un minuto antes de solicitar otro código.'})
-    if(!/^(?:\\+)?[1-9]\\d{7,14}$/.test(phoneRaw) || !/^[1-9]\\d{7,14}$/.test(phoneDigits)) return json(res,400,{error:'Escribe el código de país y el número, solo números y sin separadores.'})
+    if(!/^(?:\\+)?[1-9]\d{7,14}$/.test(phoneRaw) || !/^[1-9]\d{7,14}$/.test(phoneDigits)) return json(res,400,{error:'Escribe el código de país y el número, solo números y sin separadores.'})
     if(bots.has(uid)) return json(res,409,{error:'Ya tienes una sesión principal iniciada. Revisa el estado del bot.'})
     attempts.set(key,now)
     const dir=path.join('./sessions',uid)
