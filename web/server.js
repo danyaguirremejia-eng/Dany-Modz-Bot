@@ -80,7 +80,7 @@ async function handleSasukeApi(req,res,url) {
     const phoneRaw=String(payload.phone||''), phoneDigits=phoneRaw.replace(/\D/g,'')
     const key='pair:'+uid, now=Date.now(), last=attempts.get(key)||0
     if(now-last<60000) return json(res,429,{error:'Espera un minuto antes de solicitar otro código.'})
-    if(!/^(?:\\+)?[1-9]\d{7,14}$/.test(phoneRaw) || !/^[1-9]\d{7,14}$/.test(phoneDigits)) return json(res,400,{error:'Escribe el código de país y el número, solo números y sin separadores.'})
+    if(!/^(?:\+)?[1-9]\d{7,14}$/.test(phoneRaw) || !/^[1-9]\d{7,14}$/.test(phoneDigits)) return json(res,400,{error:'Escribe el código de país y el número, solo números y sin separadores.'})
     if(bots.has(uid)) return json(res,409,{error:'Ya tienes una sesión principal iniciada. Revisa el estado del bot.'})
     attempts.set(key,now)
     const dir=path.join('./sessions',uid)
