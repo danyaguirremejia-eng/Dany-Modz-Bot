@@ -10,10 +10,12 @@ import { authenticateRequest } from '../lib/firebase-auth.js'
 
 const root = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public')
 const attempts = new Map()
+const sasukeNonces = new Map()
 const mime = { '.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.js':'text/javascript; charset=utf-8', '.svg':'image/svg+xml' }
 const safeEqual = (a, b) => { const x=Buffer.from(String(a)), y=Buffer.from(String(b)); return x.length===y.length && crypto.timingSafeEqual(x,y) }
 function json(res, status, data) { res.writeHead(status, {'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff'}); res.end(JSON.stringify(data)) }
-function body(req) { return new Promise((resolve,reject)=>{ let raw=''; req.on('data',c=>{ raw+=c; if(raw.length>4096) { reject(new Error('Solicitud demasiado grande')); req.destroy() } }); req.on('end',()=>{ try { resolve(JSON.parse(raw||'{}')) } catch { reject(new Error('JSON inválido')) } }); req.on('error',reject) }) }
+function rawBody(req, limit=4096) { return new Promise((resolve,reject)=>{ let raw=''; req.on('data',c=>{ raw+=c; if(raw.length>limit) { reject(new Error('Solicitud demasiado grande')); req.destroy() } }); req.on('end',()=>resolve(raw)); req.on('error',reject) }) }
+async function body(req) { const raw=await rawBody(req); try { return JSON.parse(raw||'{}') } catch { throw new Error('JSON inválido') } }
 function clientIp(req) { return String(req.headers['x-dany-client-ip'] || req.socket.remoteAddress || 'unknown').slice(0,64) }
 function isLoopback(address) { return ['127.0.0.1','::1','::ffff:127.0.0.1'].includes(address) }
 function isLocalBrowser(req) {
@@ -27,6 +29,67 @@ function trustedRequest(req) {
   if(!expected || expected.length<32 || !safeEqual(authorization,`Bearer ${expected}`)) return false
   const origin=req.headers.origin || req.headers['x-dany-public-origin'] || ''
   return !!config.webPublicOrigin && origin===config.webPublicOrigin
+}
+function sasukeTenantId(base44UserId) {
+  return 'b44_' + crypto.createHash('sha256').update(base44UserId).digest('hex').slice(0,40)
+}
+function verifySasukeSignature(req, raw) {
+  const key=process.env.BOT_API_KEY || ''
+  const timestamp=String(req.headers['x-sasuke-timestamp'] || '')
+  const nonce=String(req.headers['x-sasuke-nonce'] || '')
+  const signature=String(req.headers['x-sasuke-signature'] || '')
+  const seconds=Number(timestamp)
+  if(key.length<32 || !/^\d{10}$/.test(timestamp) || !/^[A-Za-z0-9_-]{16,96}$/.test(nonce) || !/^[a-f0-9]{64}$/.test(signature)) return false
+  if(!Number.isFinite(seconds) || Math.abs(Math.floor(Date.now()/1000)-seconds)>300) return false
+  const replayKey=timestamp+':'+nonce
+  for(const [k,expires] of sasukeNonces) if(expires<Date.now()) sasukeNonces.delete(k)
+  if(sasukeNonces.has(replayKey)) return false
+  const message=[timestamp,nonce,req.method.toUpperCase(),new URL(req.url,'http://localhost').pathname,raw].join('\n')
+  const expected=crypto.createHmac('sha256',key).update(message).digest('hex')
+  if(!safeEqual(signature,expected)) return false
+  sasukeNonces.set(replayKey,Date.now()+300000)
+  if(sasukeNonces.size>4096) sasukeNonces.delete(sasukeNonces.keys().next().value)
+  return true
+}
+async function handleSasukeApi(req,res,url) {
+  const raw=await rawBody(req)
+  if(!verifySasukeSignature(req,raw)) return json(res,401,{error:'Autenticación de servicio SASUKE inválida o caducada.'})
+  let payload
+  try { payload=JSON.parse(raw||'{}') } catch { return json(res,400,{error:'JSON inválido'}) }
+  const identity=payload.identity && typeof payload.identity==='object' ? payload.identity : {}
+  const base44Uid=String(identity.uid||'')
+  const email=String(identity.email||'').trim().toLowerCase()
+  const name=String(identity.name||'').slice(0,120)
+  if(!/^[A-Za-z0-9_-]{1,128}$/.test(base44Uid) || !email || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return json(res,401,{error:'Identidad Base44 incompleta.'})
+  const uid=sasukeTenantId(base44Uid)
+  const role=email===String(config.ownerEmail||'').toLowerCase()?'owner':'user'
+  const account=runWithTenant(uid,()=>db.account||null)
+  if(account?.disabled) return json(res,403,{error:'Esta cuenta está deshabilitada.'})
+  runWithTenant(uid,()=>{db.account={...(db.account||{}),uid,email,name,role,provider:'base44',base44Uid,disabled:false,lastSeenAt:Date.now()};save()})
+  const operation=url.pathname.slice('/api/sasuke/'.length)
+  if(req.method==='GET' && operation==='me') return json(res,200,{uid,email,name,role,provider:'base44'})
+  if(req.method==='GET' && operation==='status') return json(res,200,status(uid))
+  if(req.method==='POST' && operation==='prefix') {
+    const prefixes=[...new Set(Array.isArray(payload.prefixes)?payload.prefixes.map(String):[])]
+    const allowed=['/','+','!','.']
+    if(prefixes.length<1 || prefixes.length>2 || prefixes.some(x=>!allowed.includes(x))) return json(res,400,{error:'Elige uno o dos prefijos permitidos.'})
+    runWithTenant(uid,()=>{db.botSettings[uid]={...(db.botSettings[uid]||{}),commandPrefixes:prefixes};save()})
+    return json(res,200,{ok:true,prefixes})
+  }
+  if(req.method==='POST' && operation==='pair') {
+    const phoneRaw=String(payload.phone||''), phoneDigits=phoneRaw.replace(/\D/g,'')
+    const key='pair:'+uid, now=Date.now(), last=attempts.get(key)||0
+    if(now-last<60000) return json(res,429,{error:'Espera un minuto antes de solicitar otro código.'})
+    if(!/^(?:\+)?[1-9]\d{7,14}$/.test(phoneRaw) || !/^[1-9]\d{7,14}$/.test(phoneDigits)) return json(res,400,{error:'Escribe el código de país y el número, solo números y sin separadores.'})
+    if(bots.has(uid)) return json(res,409,{error:'Ya tienes una sesión principal iniciada. Revisa el estado del bot.'})
+    attempts.set(key,now)
+    const dir=path.join('./sessions',uid)
+    await startBot({id:uid,tenantId:uid,dir,isPlatformOwner:role==='owner'})
+    await waitForPairingReady(uid,15000)
+    const code=await requestPairingCode(uid,phoneDigits)
+    return json(res,200,{ok:true,code,expiresIn:60,message:'En WhatsApp abre Dispositivos vinculados > Vincular con número de teléfono.'})
+  }
+  return json(res,404,{error:'Ruta SASUKE no encontrada'})
 }
 function status(uid) {
   const main=bots.get(uid)
@@ -48,6 +111,10 @@ export function startWebServer() {
       }
       if(req.method==='GET' && url.pathname==='/') { res.writeHead(200,{'content-type':'text/html; charset=utf-8','cache-control':'no-store','content-security-policy':"default-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' 'unsafe-inline' https://www.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://*.firebaseapp.com https://accounts.google.com; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"}); return fs.createReadStream(path.join(root,'index.html')).pipe(res) }
       if(!url.pathname.startsWith('/api/')) return json(res,404,{error:'No encontrado'})
+      if(url.pathname.startsWith('/api/sasuke/')) {
+        if(!['GET','POST'].includes(req.method)) return json(res,405,{error:'Método no permitido'})
+        return await handleSasukeApi(req,res,url)
+      }
       if(!trustedRequest(req)) return json(res,403,{error:'Acceso de servidor no autorizado'})
       const origin=req.headers.origin || req.headers['x-dany-public-origin']
       if(req.method==='POST' && origin) {
